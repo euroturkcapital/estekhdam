@@ -1,11 +1,11 @@
 // نسخه همگانی: اطلاعات در data.json با AES-256-GCM قفل است و فقط در مرورگر و با رمز باز می‌شود.
 {
-const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), norm=s=>s.toLowerCase().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^a-z0-9]/g,'');
+const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), exact=s=>s.trim().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)), loose=s=>exact(s).toLowerCase().replace(/[^a-z0-9]/g,'');
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v);return true}catch{return null}};
 async function open(pass,box){
-  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(pass)),'PBKDF2',false,['deriveKey']);
   for(const b of box.boxes)try{
-    const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:B(b.salt),iterations:box.iter},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode((b.loose?loose:exact)(pass)),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:B(b.salt),iterations:b.iter},base,{name:'AES-GCM',length:256},false,['decrypt']);
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:B(b.iv)},key,B(b.data))));
   }catch(e){if(e.name!=='OperationError')throw e}
   return null;
