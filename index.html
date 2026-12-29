@@ -3,28 +3,37 @@
 <head>
 <meta charset="utf-8">
 <title>پنل استخدام</title>
-<meta name="claude:search" content="A Persian, right-to-left hiring site for creative roles, styled like a film studio: a rendered 3D cinema scene on a burgundy velvet stage, animated 3D icons and bright colour tiles for each work field. It has filters, a ranked shortlist with adjustable weights, a stage board, applicant profiles, comparison, sync from a Drive resume folder, and an employer view without contact details. An applicant tracking system or recruiting dashboard.">
+<meta name="claude:search" content="A Persian, right-to-left hiring site for creative roles. White, vivid blue and multicolour, with a side menu of realistic 3D icons that turn toward the pointer or finger and a pool of glossy spheres, one per applicant. It has work-field categories, filters, cards and a table, a ranking with adjustable weights, side-by-side comparison, a team builder with a budget, statistics, a stage board, interview dates and questions, applicant profiles and an employer view. An applicant tracking system or recruiting dashboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="img/film-s.webp">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="img/ball-ai.webp">
+<link rel="stylesheet" href="style.css?v=my9bhx2e">
 </head>
 <body>
 <header class="bar">
+  <button id="menu" type="button" aria-expanded="false" aria-controls="nav">منو</button>
   <a class="brand" href="#dashboard">پنل استخدام</a>
-  <nav aria-label="بخش‌ها" hidden>
-    <a href="#dashboard">خانه</a><a href="#people">متقاضیان</a><a href="#top">برترین‌ها</a><a href="#stages">مراحل</a><a href="#employer">نمای کارفرما</a>
-  </nav>
-  <button id="sync" class="ghost" type="button" hidden>خواندن از درایو</button>
+  <button class="sun login-b" type="button" hidden></button>
 </header>
+<aside id="nav" class="nav" hidden>
+  <a class="brand" href="#dashboard">پنل استخدام</a>
+  <form id="find" role="search"><input id="q" type="search" placeholder="جستجوی مهارت، نرم‌افزار…" aria-label="جستجو در همه متقاضیان"></form>
+  <nav aria-label="بخش‌ها"></nav>
+  <button class="sun login-b" type="button" hidden></button>
+  <button id="sync" type="button" hidden>خواندن از درایو</button>
+</aside>
+<div class="page">
 <p id="notice" role="status" hidden></p>
-<main id="main"><div class="wait"><img src="img/film.webp" alt="" width="150" height="150"><p>در حال باز کردن رزومه‌ها…</p></div></main>
+<main id="main"><div class="wait"><p>در حال باز کردن رزومه‌ها…</p></div></main>
+</div>
+<nav class="tabs" aria-label="بخش‌های اصلی" hidden></nav>
 <div id="cmpbar" hidden></div>
 <dialog id="profile" aria-label="پرونده متقاضی"></dialog>
-<dialog id="compare" aria-label="مقایسه متقاضیان"></dialog>
+<dialog id="login" aria-label="ورود"></dialog>
+<dialog id="pick" aria-label="انتخاب نفر برای تیم"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="gate.js"></script>
-<script src="parse.js"></script>
-<script src="app.js"></script>
+<script src="gate.js?v=my9bhx2e"></script>
+<script src="parse.js?v=my9bhx2e"></script>
+<script src="app.js?v=my9bhx2e"></script>
 </body>
 </html>
