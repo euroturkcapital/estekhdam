@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل استخدام</title>
+<meta name="claude:search" content="A Persian, right-to-left hiring site for creative roles, styled like a film studio: a rendered 3D cinema scene on a burgundy velvet stage, animated 3D icons and bright colour tiles for each work field. It has filters, a ranked shortlist with adjustable weights, a stage board, applicant profiles, comparison, sync from a Drive resume folder, and an employer view without contact details. An applicant tracking system or recruiting dashboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="img/film-s.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#dashboard">پنل استخدام</a>
+  <nav aria-label="بخش‌ها" hidden>
+    <a href="#dashboard">خانه</a><a href="#people">متقاضیان</a><a href="#top">برترین‌ها</a><a href="#stages">مراحل</a><a href="#employer">نمای کارفرما</a>
+  </nav>
+  <button id="sync" class="ghost" type="button" hidden>خواندن از درایو</button>
+</header>
+<p id="notice" role="status" hidden></p>
+<main id="main"><div class="wait"><img src="img/film.webp" alt="" width="150" height="150"><p>در حال باز کردن رزومه‌ها…</p></div></main>
+<div id="cmpbar" hidden></div>
+<dialog id="profile" aria-label="پرونده متقاضی"></dialog>
+<dialog id="compare" aria-label="مقایسه متقاضیان"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="gate.js"></script>
+<script src="parse.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
