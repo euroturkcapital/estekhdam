@@ -3,13 +3,22 @@
 <head>
 <meta charset="utf-8">
 <title>پنل استخدام</title>
-<meta name="claude:search" content="A Persian, right-to-left hiring site for creative roles. White, vivid blue and multicolour, with a side menu of realistic 3D icons that turn toward the pointer or finger and a pool of glossy spheres, one per applicant. It has work-field categories, filters, cards and a table, a ranking with adjustable weights, side-by-side comparison, a team builder with a budget, statistics, a stage board, interview dates and questions, applicant profiles and an employer view. An applicant tracking system or recruiting dashboard.">
+<meta name="claude:search" content="A Persian, right-to-left hiring site for creative roles. White, vivid blue and multicolour, with a side menu of realistic 3D icons that turn toward the pointer or finger and a pool of glossy spheres, one per applicant, opening on a full-screen blue studio still. It has a who-fits finder, work-field categories, filters, cards and a table, a ranking with adjustable weights, side-by-side comparison, a team builder with a budget, statistics, a stage board, interview dates and questions, applicant profiles and an employer view. An applicant tracking system or recruiting dashboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" href="estedad-ar.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="img/ball-ai.webp">
-<link rel="stylesheet" href="style.css?v=my9bhx2e">
+<link rel="stylesheet" href="style.css?v=my9lzybh">
 </head>
 <body>
+<section id="enter" aria-label="ورود به سایت">
+  <div class="sc"><picture class="bk"><source media="(max-aspect-ratio:9/10)" srcset="img/welcome-tall.webp"><img src="img/welcome.webp" alt="" fetchpriority=high decoding="async"></picture><picture class="fr"><source media="(max-aspect-ratio:9/10)" srcset="img/welcome-tall-f.webp"><img src="img/welcome-f.webp" alt=""  decoding="async"></picture></div>
+  <div class="ein"><p class="logo">پنل استخدام</p>
+  <div class="et"><h1>تیم خلاقت را <em>از همین‌جا</em> پیدا کن</h1><p>متقاضی‌های موشن، تدوین، سه‌بعدی، گرافیک و محتوا، دسته‌بندی‌شده و با امتیاز. نگاه کردن رمز نمی‌خواهد.</p>
+  <div class="row"><button type="button" class="sun" id="go" data-to="">ورود به سایت</button><button type="button" class="gh" id="go2">ورود با رمز</button></div></div>
+  <div class="ec"><button type="button" data-to="ویدیو با هوش مصنوعی" style="--c:#ff5c9e">ویدیو با هوش مصنوعی<i></i></button><button type="button" data-to="موشن و تدوین" style="--c:#ff8033">موشن و تدوین<i></i></button><button type="button" data-to="تدوین و فیلم‌برداری" style="--c:#19c9b2">تدوین و فیلم‌برداری<i></i></button><button type="button" data-to="موشن و گرافیک" style="--c:#7a3dff">موشن و گرافیک<i></i></button><button type="button" data-to="گرافیک و تصویرسازی" style="--c:#4dbbff">گرافیک و تصویرسازی<i></i></button><button type="button" data-to="انیمیشن و سه‌بعدی" style="--c:#ffc926">انیمیشن و سه‌بعدی<i></i></button><button type="button" data-to="محتوا و سوشال" style="--c:#97e03f">محتوا و سوشال<i></i></button><button type="button" data-to="برنامه‌نویسی" style="--c:#ffffff">برنامه‌نویسی<i></i></button></div></div>
+</section>
+<script>try{if(sessionStorage.getItem('in')||location.hash.includes('?'))document.getElementById('enter').hidden=true;else document.body.classList.add('entry')}catch(e){}</script>
 <header class="bar">
   <button id="menu" type="button" aria-expanded="false" aria-controls="nav">منو</button>
   <a class="brand" href="#dashboard">پنل استخدام</a>
@@ -21,6 +30,7 @@
   <nav aria-label="بخش‌ها"></nav>
   <button class="sun login-b" type="button" hidden></button>
   <button id="sync" type="button" hidden>خواندن از درایو</button>
+  <div class="nb"><button id="lite" type="button" data-lite aria-pressed="false">حالت سبک</button><button type="button" data-welcome>صفحه ورود</button></div>
 </aside>
 <div class="page">
 <p id="notice" role="status" hidden></p>
@@ -32,8 +42,8 @@
 <dialog id="login" aria-label="ورود"></dialog>
 <dialog id="pick" aria-label="انتخاب نفر برای تیم"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="gate.js?v=my9bhx2e"></script>
-<script src="parse.js?v=my9bhx2e"></script>
-<script src="app.js?v=my9bhx2e"></script>
+<script src="gate.js?v=my9lzybh"></script>
+<script src="parse.js?v=my9lzybh"></script>
+<script src="app.js?v=my9lzybh"></script>
 </body>
 </html>
