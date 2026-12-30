@@ -435,7 +435,7 @@ function profile(id){
   const p=one(id);if(!p)return;const d=$('#profile'),keep=openId===id?d.scrollTop:0;if(!openId)verAt=ver;openId=id;
   const sec=(t,h)=>h?`<section><h3>${t}</h3>${h}</section>`:'';
   const dl=(R)=>`<dl>${R.filter(x=>x[1]).map(([k,v])=>`<div><dt>${k}</dt><dd>${nf(esc(v))}</dd></div>`).join('')}</dl>`, K=LOCK();
-  d.innerHTML=`<div class="phead" ${paint(p.field)}>${pic(p.field)}<div class="pt"><h2>${esc(p.name)}</h2><p>${F(p.head||p.field)}</p><div class="row">${K?lockBtn('باز کردن نام و تماس','btn')+starBtn(p):`${p.src?`<a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view">رزومه اصلی (PDF)</a>`:''}${starBtn(p)}`}<label class="btn cmpl"><input type="checkbox" data-cmp="${esc(p.id)}"${inC(p.id)?' checked':''}>مقایسه</label><button type="button" class="btn" data-join="${esc(p.id)}">${team()?.slots.some(s=>s.id===p.id)?'در تیم هست':'اضافه به تیم'}</button>${window.HOSTED?`<button type="button" class="btn" data-sharep="${esc(p.id)}">کپی لینک</button><button type="button" class="btn" data-print>چاپ یا PDF</button>`:''}</div></div>${ring(score(p))}<button type="button" class="x" data-close aria-label="بستن">×</button></div>
+  d.innerHTML=`<div class="phead" ${paint(p.field)}>${pic(p.field)}<div class="pt"><h2>${esc(p.name)}</h2><p>${F(p.head||p.field)}</p><div class="row">${K?lockBtn('باز کردن نام و تماس','btn')+starBtn(p):`${p.src?`<a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${encodeURIComponent(p.file||p.id)}/view">رزومه اصلی (PDF)</a>`:''}${starBtn(p)}`}<label class="btn cmpl"><input type="checkbox" data-cmp="${esc(p.id)}"${inC(p.id)?' checked':''}>مقایسه</label><button type="button" class="btn" data-join="${esc(p.id)}">${team()?.slots.some(s=>s.id===p.id)?'در تیم هست':'اضافه به تیم'}</button>${window.HOSTED?`<button type="button" class="btn" data-sharep="${esc(p.id)}">کپی لینک</button><button type="button" class="btn" data-print>چاپ یا PDF</button>`:''}</div></div>${ring(score(p))}<button type="button" class="x" data-close aria-label="بستن">×</button></div>
   <div class="pn"><button type="button" data-step="-1">نفر قبلی</button><span class="dim sm">${around(id)}</span><button type="button" data-step="1">نفر بعدی</button></div>
   <div class="glance">${[['سابقه',exps(p)],...(K?[]:[['حقوق (م تومان)',money(p)],['سن و جنسیت',[p.age&&p.age+' سال',p.gender].filter(Boolean).join('، ')]]),['شهر',p.city||'–'],['نمونه‌کار',p.rating?p.rating+' از 5':nlinks(p)+' لینک']].map(([k,v])=>`<div><b>${nf(esc(v))}</b><span>${k}</span></div>`).join('')}</div>
   <div class="pbody"><div class="pc">${K?`<section class="lockbox">${ico('lock')}<h3>اطلاعات شخصی قفل است</h3><p>نام، شماره، ایمیل، سن، حقوق، لینک نمونه‌کار و رزومه با رمز باز می‌شوند.</p>${lockBtn('ورود با رمز','btn')}</section>`:`<section><h3>تماس</h3><p class="phone ltr">${esc(p.mobile||'–')}</p><p class="ltr mail">${esc(p.email||'ایمیل ندارد')}</p>
@@ -563,7 +563,7 @@ const liteBtn=()=>{const b=$('#lite');b.setAttribute('aria-pressed',lite);b.text
 let dl=null;
 async function csv(){
   const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
-  const rows=[['نام','شاخه','جنسیت','سن','سابقه','حقوق از','حقوق تا','شهر','امتیاز','ستاره نمونه‌کار','منتخب','مرحله','موبایل','ایمیل','یادداشت','رزومه'],...people().filter(match).sort(sorts[f.sort][1]).map(p=>[p.name,p.field,p.gender,p.age,p.exp,p.smin,p.smax,p.city,score(p),p.rating||'',p.star?'بله':'',p.stage,p.mobile,p.email,p.memo,'https://drive.google.com/file/d/'+p.id+'/view'])];
+  const rows=[['نام','شاخه','جنسیت','سن','سابقه','حقوق از','حقوق تا','شهر','امتیاز','ستاره نمونه‌کار','منتخب','مرحله','موبایل','ایمیل','یادداشت','رزومه'],...people().filter(match).sort(sorts[f.sort][1]).map(p=>[p.name,p.field,p.gender,p.age,p.exp,p.smin,p.smax,p.city,score(p),p.rating||'',p.star?'بله':'',p.stage,p.mobile,p.email,p.memo,'https://drive.google.com/file/d/'+(p.file||p.id)+'/view'])];
   try{await dl.save({filename:'motaghazian.csv',data:'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')})}catch{toast('خروجی ذخیره نشد')}
 }
 
@@ -575,9 +575,9 @@ async function sync(){
   let added=0,failed=0,seen=0;
   try{
     const mcp=await claude.use('mcp');if(!mcp)throw {code:'none'};
-    const fresh=[];let token,n=0;
+    const fresh=[],known=new Set([...cands.values()].flatMap(c=>[c.id,c.file,...(c.files||[])]));let token,n=0;
     do{const r=body(await mcp.callTool(DRIVE,'search_files',{query:`parentId = '${FOLDER}' and mimeType = 'application/pdf'`,pageSize:100,excludeContentSnippets:true,...(token?{pageToken:token}:{})}));
-      for(const x of r.files||[]){seen++;if(!cands.has(x.id)&&!fresh.some(y=>y.id===x.id))fresh.push(x)}
+      for(const x of r.files||[]){seen++;if(!known.has(x.id)&&!fresh.some(y=>y.id===x.id))fresh.push(x)}
       token=r.nextPageToken;b.textContent=`${fa(seen)} فایل دیده شد`}while(token&&++n<100);
     for(const x of fresh){b.textContent=`خواندن ${fa(added+failed+1)} از ${fa(fresh.length)}`;
       try{const r=body(await mcp.callTool(DRIVE,'read_file_content',{fileId:x.id}));if(!r.fileContent)throw 0;
