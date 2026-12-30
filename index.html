@@ -3,17 +3,39 @@
 <head>
 <meta charset="utf-8">
 <title>پنل استخدام</title>
-<meta name="claude:search" content="A Persian, right-to-left hiring site for creative roles. White, vivid blue and multicolour, with a side menu of realistic 3D icons that turn toward the pointer or finger and a pool of glossy spheres, one per applicant, opening on a full-screen blue studio still. It has a who-fits finder, work-field categories, filters, cards and a table, a ranking with adjustable weights, side-by-side comparison, a team builder with a budget, statistics, a stage board, interview dates and questions, applicant profiles and an employer view. An applicant tracking system or recruiting dashboard.">
+<meta name="claude:search" content="A Persian, right-to-left hiring site for creative roles. White, vivid blue and multicolour, with a side menu of realistic 3D icons that turn toward the pointer or finger and rows of separate applicant figures that bring up a name and details when tapped, a progress screen while loading, and a full-screen blue studio still as the entrance. It has a who-fits finder, work-field categories, filters, cards and a table, a ranking with adjustable weights, side-by-side comparison, a team builder with a budget, statistics, a stage board, interview dates and questions, applicant profiles and an employer view. An applicant tracking system or recruiting dashboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preload" href="estedad-ar.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="img/ball-ai.webp">
-<link rel="stylesheet" href="style.css?v=my9sjs9o">
+<link rel="icon" href="img/p-anim.webp">
+<link rel="preload" href="estedad-ar.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+#ld{position:fixed;inset:0;z-index:99;background:#0a1470;transition:opacity .3s}#ld.out{opacity:0;pointer-events:none}
+.ld:not([hidden]){display:grid;place-content:center;justify-items:center;gap:14px;color:#fff;font:800 22px/1.5 Estedad,Tahoma,sans-serif}
+.ld svg{width:min(210px,46vw);height:auto;display:block}.ld .r0,.ld .r1{fill:none;stroke-width:7;stroke:#ffffff24}.ld .r1{stroke:#ffd02e;stroke-linecap:round;stroke-dasharray:0 1000;transform:rotate(-90deg);transform-origin:100px 100px}.ld .g0{fill:#2b3cff}.ld .g1{fill:#ffd02e}.ld b{font-size:34px;line-height:1.2;font-weight:900}.ld.in svg{width:min(190px,30vh)}.ld.in{gap:6px;font-size:17px}.ld.in b{font-size:24px}
+@media(max-width:760px){.ld.in svg{width:112px}}
+</style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mk" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#ffd02e"/><circle cx="24" cy="17" r="7.6" fill="#10143f"/><path d="M9.5 40c0-8.6 6.300-13 14.500-13s14.500 4.400 14.500 13z" fill="#10143f"/><circle cx="37" cy="12" r="5.400" fill="#2b3cff" stroke="#ffd02e" stroke-width="2.400"/></symbol></svg>
+<div id="ld" class="ld" role="status" aria-label="در حال باز شدن"></div>
+<script>
+(()=>{const D=document,P='<g><circle cx="100" cy="74" r="25"/><path d="M50 150c0-29 22-43 50-43s50 14 50 43z"/></g>';let n=0;
+const S=()=>{const i='lc'+n++;return '<svg viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="'+i+'"><rect class="cr" x="0" y="150" width="200" height="105"/></clipPath></defs><circle class="r0" cx="100" cy="100" r="92"/><circle class="r1" cx="100" cy="100" r="92"/><g class="g0">'+P+'</g><g class="g1" clip-path="url(#'+i+')">'+P+'</g></svg><b>۰٪</b><span>در حال باز شدن</span>'};
+window.LDSVG=S();window.ldSet=(e,p)=>{p=Math.min(1,p);e.querySelector('.cr').setAttribute('y',150-101*p);e.querySelector('.r1').style.strokeDasharray=578*p+' 1000';e.querySelector('b').textContent=Math.round(p*100).toString().replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])+'٪'};
+const L=D.getElementById('ld');L.innerHTML=S();let seen=false;try{seen=!!sessionStorage.getItem('in')}catch(e){}
+let p=0,to=.12,t0=performance.now(),dead=false;const min=seen?0:650,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const main=()=>{const m=D.getElementById('main');return m&&!m.querySelector('.wait')},E=()=>D.getElementById('enter');
+const pics=()=>{const e=E();return !e||e.hidden||[...e.querySelectorAll('img')].every(i=>i.complete)};
+function f(){if(dead)return;const t=performance.now()-t0,ok=main()&&(pics()||t>6000);
+  to=ok?1:.12+(D.styleSheets.length>1?.18:0)+(D.readyState!=='loading'?.2:0)+(main()?.25:0)+(E()&&pics()?.15:0);
+  p=ok&&t>=min?Math.min(1,p+.09):Math.max(p,p+(Math.min(to,t<min?t/min*.97:1)-p)*(calm?1:.12));if(!ok)p=Math.min(.97,p+.0006);window.ldSet(L,p);
+  if(p>=1||t>15000){dead=true;L.classList.add('out');setTimeout(()=>L.remove(),calm?0:300);return}requestAnimationFrame(f)}
+requestAnimationFrame(f)})();
+</script>
+<link rel="stylesheet" href="style.css?v=my9u1ejk">
 <section id="enter" aria-label="ورود به سایت">
   <div class="sc"><picture class="bk"><source media="(max-aspect-ratio:9/10)" srcset="img/welcome-tall.webp"><img src="img/welcome.webp" alt="" fetchpriority=high decoding="async"></picture><picture class="fr"><source media="(max-aspect-ratio:9/10)" srcset="img/welcome-tall-f.webp"><img src="img/welcome-f.webp" alt=""  decoding="async"></picture></div>
-  <div class="ein"><p class="logo">پنل استخدام</p>
+  <div class="ein"><p class="logo"><svg class="mk" aria-hidden="true"><use href="#mk"/></svg>پنل استخدام</p>
   <div class="et"><h1>تیم خلاقت را <em>از همین‌جا</em> پیدا کن</h1><p>متقاضی‌های موشن، تدوین، سه‌بعدی، گرافیک و محتوا، دسته‌بندی‌شده و با امتیاز. نگاه کردن رمز نمی‌خواهد.</p>
   <div class="row"><button type="button" class="sun" id="go" data-to="">ورود به سایت</button><button type="button" class="gh" id="go2">ورود با رمز</button></div></div>
   <div class="ec"><button type="button" data-to="ویدیو با هوش مصنوعی" style="--c:#ff5c9e">ویدیو با هوش مصنوعی<i></i></button><button type="button" data-to="موشن و تدوین" style="--c:#ff8033">موشن و تدوین<i></i></button><button type="button" data-to="تدوین و فیلم‌برداری" style="--c:#19c9b2">تدوین و فیلم‌برداری<i></i></button><button type="button" data-to="موشن و گرافیک" style="--c:#7a3dff">موشن و گرافیک<i></i></button><button type="button" data-to="گرافیک و تصویرسازی" style="--c:#4dbbff">گرافیک و تصویرسازی<i></i></button><button type="button" data-to="انیمیشن و سه‌بعدی" style="--c:#ffc926">انیمیشن و سه‌بعدی<i></i></button><button type="button" data-to="محتوا و سوشال" style="--c:#97e03f">محتوا و سوشال<i></i></button><button type="button" data-to="برنامه‌نویسی" style="--c:#ffffff">برنامه‌نویسی<i></i></button></div></div>
@@ -21,11 +43,11 @@
 <script>try{if(sessionStorage.getItem('in')||location.hash.includes('?'))document.getElementById('enter').hidden=true;else document.body.classList.add('entry')}catch(e){}</script>
 <header class="bar">
   <button id="menu" type="button" aria-expanded="false" aria-controls="nav">منو</button>
-  <a class="brand" href="#dashboard">پنل استخدام</a>
+  <a class="brand" href="#dashboard"><svg class="mk" aria-hidden="true"><use href="#mk"/></svg>پنل استخدام</a>
   <button class="sun login-b" type="button" hidden></button>
 </header>
 <aside id="nav" class="nav" hidden>
-  <a class="brand" href="#dashboard">پنل استخدام</a>
+  <a class="brand" href="#dashboard"><svg class="mk" aria-hidden="true"><use href="#mk"/></svg>پنل استخدام</a>
   <form id="find" role="search"><input id="q" type="search" placeholder="جستجوی مهارت، نرم‌افزار…" aria-label="جستجو در همه متقاضیان"></form>
   <nav aria-label="بخش‌ها"></nav>
   <button class="sun login-b" type="button" hidden></button>
@@ -42,8 +64,8 @@
 <dialog id="login" aria-label="ورود"></dialog>
 <dialog id="pick" aria-label="انتخاب نفر برای تیم"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="gate.js?v=my9sjs9o"></script>
-<script src="parse.js?v=my9sjs9o"></script>
-<script src="app.js?v=my9sjs9o"></script>
+<script src="gate.js?v=my9u1ejk"></script>
+<script src="parse.js?v=my9u1ejk"></script>
+<script src="app.js?v=my9u1ejk"></script>
 </body>
 </html>

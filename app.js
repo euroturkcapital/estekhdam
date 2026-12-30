@@ -86,44 +86,39 @@ const softs=(p,n)=>`<div class="soft">${main3(p).slice(0,n).map(s=>`<span title=
 const wa=p=>'https://wa.me/98'+p.mobile.replace(/^0/,'')+'?text='+encodeURIComponent(invite(p));
 const folio=(p,max=99)=>{const c={};return (p.links||[]).filter(u=>/^https?:\/\//.test(u)).slice(0,max).map(u=>{const k=kinds(u);c[k]=(c[k]||0)+1;return `<a class="btn sm2" target="_blank" rel="noopener noreferrer" href="${esc(u)}">${k} ${fa(c[k])}</a>`}).join('')};
 
-/* spheres that move only when touched: one per applicant */
-const ballImg={},settled={};
-function balls(cv,list,at,scale=1){
-  const x=cv.getContext('2d');let w,h,cx,cy,raf=0,px=-1e4,py=0,vx=0,vy=0,hot=null;
-  const N=list.map((p,i)=>{const k=look(p.field)[0];if(!ballImg[k]){ballImg[k]=new Image();ballImg[k].src=`img/ball-${k}.webp`}return {p,k,e:Math.min(p.exp||0,15),x:0,y:0,vx:0,vy:0,a:i*2.4}});
-  function step(t){
-    for(const n of N){n.vx+=(cx-n.x)*.0045*t;n.vy+=(cy-n.y)*.0060*t;const dx=n.x-px,dy=n.y-py,d=Math.hypot(dx,dy)||1,R=n.r+R0;if(d<R&&!still){const q=(R-d)/R;n.vx+=dx/d*q*5+vx*.05*q;n.vy+=dy/d*q*5+vy*.05*q}n.vx*=.88;n.vy*=.88;n.x+=n.vx;n.y+=n.vy}
-    for(let c=0;c<2;c++)for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j],dx=b.x-a.x,dy=b.y-a.y,m=a.r+b.r+1.5,q=dx*dx+dy*dy;if(q<m*m){const d=Math.sqrt(q)||1,o=(m-d)/d/2;a.x-=dx*o;a.y-=dy*o;b.x+=dx*o;b.y+=dy*o}}
-    for(const n of N){n.x=Math.max(n.r,Math.min(w-n.r,n.x));n.y=Math.max(n.r,Math.min(h-n.r,n.y))}
-  }
-  let R0=70;
-  function paintB(){x.clearRect(0,0,w,h);if(!lite)for(const n of N){x.fillStyle='rgba(6,10,70,.22)';x.beginPath();x.arc(n.x+n.r*.12,n.y+n.r*.2,n.r,0,7);x.fill()}for(const n of N){const i=ballImg[n.k],s=n.r*2/.806;if(i.complete&&i.naturalWidth)x.drawImage(i,n.x-s/2,n.y-s/2,s,s);if(n===hot){x.lineWidth=4;x.strokeStyle='#fff';x.beginPath();x.arc(n.x,n.y,n.r+1,0,7);x.stroke()}}}
-  let slow=0,lt=0;function loop(t){raf=0;if(!cv.isConnected)return;if(lt&&t-lt<200&&t-lt>42&&++slow===14&&!wish)setLite(true);lt=t;step(1);vx*=.8;vy*=.8;paintB();let e=0;for(const n of N)e+=Math.abs(n.vx)+Math.abs(n.vy);if(e>N.length*.05)raf=requestAnimationFrame(loop);else lt=0}
-  const go=()=>{raf||=requestAnimationFrame(loop)};
-  function size(){const r=cv.getBoundingClientRect();if(!r.width||(r.width===w&&r.height===h))return;const D=Math.min(devicePixelRatio||1,lite?1:1.5),first=!w;w=r.width;h=r.height;cv.width=w*D;cv.height=h*D;x.setTransform(D,0,0,D,0,0);
-    const A=at(w,h);cx=A.x;cy=A.y;const area=N.reduce((s,n)=>s+(1+n.e*.075)**2,0),b=Math.sqrt(A.w*A.h*.60*scale/(area*Math.PI))*1.0;R0=Math.max(46,b*2.2);for(const n of N){n.r=b*(1+n.e*.075);if(first){n.x=cx+Math.cos(n.a)*Math.sqrt(n.a)*b*.9;n.y=cy+Math.sin(n.a)*Math.sqrt(n.a)*b*.7}}
-    const key=[N.length,w|0,h|0,N[0]?.p.id].join(),S=settled[key];if(S)N.forEach((n,i)=>[n.x,n.y]=S[i]);else{for(let i=0;i<150;i++)step(1);settled[key]=N.map(n=>[n.x,n.y])}for(const n of N)n.vx=n.vy=0;paintB()}
-  const ro=new ResizeObserver(()=>cv.isConnected?size():ro.disconnect());ro.observe(cv);size();
-  for(const k in ballImg)ballImg[k].addEventListener('load',()=>cv.isConnected&&paintB());
-  const spot=e=>{const r=cv.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;vx=px>-1e3?X-px:0;vy=px>-1e3?Y-py:0;px=X;py=Y;return N.find(n=>Math.hypot(n.x-X,n.y-Y)<n.r)};
-  const host=cv.parentElement,tip=host.querySelector('.tip');
-  host.addEventListener('pointermove',e=>{hot=e.target===cv?spot(e):(spot(e),null);cv.style.cursor=hot?'pointer':'';if(tip){tip.hidden=!hot;if(hot){tip.textContent=`${hot.p.name}، ${hot.p.field}${hot.p.exp?'، '+nf(hot.p.exp)+' سال سابقه':''}`;tip.style.left=Math.max(90,Math.min(w-90,px))+'px';tip.style.top=(py-26)+'px'}}go()});
-  host.addEventListener('pointerdown',e=>{hot=e.target===cv?spot(e):null;go()});
-  const out=()=>{px=-1e4;hot=null;if(tip)tip.hidden=true;go()};host.addEventListener('pointerleave',out);host.addEventListener('pointercancel',out);
-  cv.addEventListener('click',()=>{if(hot?.p.id&&cands.has(hot.p.id))profile(hot.p.id)});
+/* applicants as separate figures, field by field. Tapping one brings up the name and details; a second tap opens the full record */
+let whoF='',whoId='',crowd=null;
+const face=(f,c='')=>`<img class="fg ${c}" src="img/p-${look(f)[0]}.webp" alt="" width="180" height="180" decoding="async">`;
+const pp=(p,on)=>`<button type="button" class="pp" data-who="${esc(p.id)}" aria-pressed="${on}" ${paint(p.field)}><span class="pt2">${face(p.field)}</span><span class="pl">${esc(p.pub?p.name.replace('متقاضی','نفر'):p.name)}</span></button>`;
+const whoCard=(p,show)=>`${face(p.field,'big')}<div class="wt"><b>${esc(p.name)}</b><span>${[esc(p.field),p.exp?nf(p.exp)+' سال سابقه':'',esc(show?p.city:town(p))].filter(Boolean).join('، ')}</span></div>${ring(show?+p.score||0:score(p))}<div class="wb"><span class="tg">${main3(p).filter(t=>short(t[0]).length<20).slice(0,3).map(t=>`<bdi>${esc(short(t[0]))}</bdi>`).join('')}</span><button type="button" class="sun" ${show?`data-act="${esc(p.id)}"`:`data-open="${esc(p.id)}"`}>دیدن پرونده</button></div>`;
+const best=L=>[...L].sort(sorts.score[1]);
+// G: [[field, people]]; show: the employer's list, already in order
+function crowdHTML(G,show){
+  if(!G.length||!G[0][1].length)return '';crowd={G,show};if(!G.some(g=>g[0]===whoF))whoF=G[0][0];
+  return `<div class="crowd">${G.length>1?`<div class="wf" role="group" aria-label="شاخه کاری">${G.map(([f])=>`<button type="button" data-cf="${esc(f)}" aria-label="${esc(f)}" title="${esc(f)}" aria-pressed="${f===whoF}">${pic(f)}</button>`).join('')}</div>`:''}<div class="wq">${crowdIn()}</div></div>`;
 }
-const field=(L,sel='.pool')=>{const c=$(sel);if(c)balls(c,L,(w,h)=>w>800?{x:w*.28,y:h*.52,w:w*.5,h:h*.92}:{x:w/2,y:h/2,w:w*.96,h:h*.92})};
+function crowdIn(){
+  const [f,L0]=crowd.G.find(g=>g[0]===whoF),L=crowd.show?L0:best(L0),p=L.find(x=>x.id===whoId)||L[0];whoId=p.id;
+  return `<div class="wl"><b>${esc(f)}، ${fa(L.length)} نفر</b>${crowd.show?'':`<button type="button" data-field="${esc(f)}">دیدن این دسته</button>`}</div><div class="wp${LOCK()?'':' nm'}${crowd.show?' ten':''}">${L.map(x=>pp(x,x===p)).join('')}</div><div class="wc" aria-live="polite" ${paint(p.field)}>${whoCard(p,crowd.show)}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('.crowd button');if(!b||!crowd)return;const D=b.dataset,box=b.closest('.crowd');
+  if(D.cf){whoF=D.cf;whoId='';$$('.wf button',box).forEach(x=>x.setAttribute('aria-pressed',x===b));$('.wq',box).innerHTML=crowdIn()}
+  else if(D.act){const i=crowd.G[0][1].findIndex(p=>p.id===D.act);$$('.act')[i]?.scrollIntoView({block:'start',behavior:still?'auto':'smooth'})}
+  else if(D.who){const p=crowd.G.flatMap(g=>g[1]).find(x=>x.id===D.who);if(!p)return;if(whoId===p.id&&!crowd.show&&b.dataset.seen)return profile(p.id);whoId=p.id;$$('.pp',box).forEach(x=>{x.setAttribute('aria-pressed',x===b);delete x.dataset.seen});b.dataset.seen=1;const c=$('.wc',box);c.innerHTML=whoCard(p,crowd.show);c.classList.remove('up');void c.offsetWidth;c.classList.add('up')}
+});
 
 /* icons turn toward the pointer or finger */
 const REST=5,turn=new Map(),sheets={};let tr=0;
 const sheet=k=>sheets[k]??=(async()=>{const i=new Image();i.src=`img/${k}.webp`;await i.decode();return sheets[k].ok=true})();
 const setF=(el,f)=>{const i=Math.max(0,Math.min(32,Math.round(f)));el.style.backgroundPosition=`${i%11*10}% ${(i/11|0)*50}%`};
-function spin(){tr=0;let go=false;for(const [el,s] of turn){if(!el.isConnected){turn.delete(el);continue}s.f+=(s.to-s.f)*.2;if(Math.abs(s.to-s.f)<.3){s.f=s.to;if(s.to===REST)turn.delete(el)}else go=true;setF(el,s.f)}if(go)tr=requestAnimationFrame(spin)}
+let slow=0,lt=0;
+function spin(t){tr=0;let go=false;if(lt&&t-lt<200&&t-lt>42&&++slow===14&&!wish)setLite(true);lt=t;for(const [el,s] of turn){if(!el.isConnected){turn.delete(el);continue}s.f+=(s.to-s.f)*.2;if(Math.abs(s.to-s.f)<.3){s.f=s.to;if(s.to===REST)turn.delete(el)}else go=true;setF(el,s.f)}if(go)tr=requestAnimationFrame(spin);else lt=0}
 const aim=(el,to)=>{if(still||lite)return;const k=el.dataset.k;
   if(!sheets[k]?.ok){if(to!==REST)sheet(k).then(()=>{if(near?.contains(el))aim(el,to)},()=>{});return}
   if(!el.classList.contains('on')){if(to===REST)return;el.style.backgroundImage=`url(img/${k}.webp)`;el.classList.add('on')}
   const s=turn.get(el)||{f:REST};s.to=to;turn.set(el,s);tr||=requestAnimationFrame(spin)};
-const HOST='.nav nav a,.nav nav button,.tabs a,.quick a,.slot,.fam,.pod,.card,.act,.phead,.call,.tops li,.cx,.empty,.rail button,.cath,.hit,tr[data-id]';let near=null,pe=null;
+const HOST='.wf button,.nav nav a,.nav nav button,.tabs a,.quick a,.slot,.fam,.pod,.card,.act,.phead,.call,.tops li,.cx,.empty,.rail button,.cath,.hit,tr[data-id]';let near=null,pe=null;
 const leave=()=>{near?.querySelectorAll('.ic').forEach(i=>aim(i,REST));near?.style.removeProperty('--rx');near?.style.removeProperty('--ry')};
 function point(){const e=pe;pe=null;const h=e.target.closest?.(HOST)||null;if(near!==h){leave();near=h}if(!h)return;const r=h.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;h.querySelectorAll('.ic').forEach(i=>aim(i,x*32));if(!still&&!lite&&h.matches('.fam,.pod')){h.style.setProperty('--ry',(x-.5)*10+'deg');h.style.setProperty('--rx',(.5-y)*10+'deg')}}
 const onPoint=e=>{if(!pe)requestAnimationFrame(point);pe=e};
@@ -136,13 +131,12 @@ const groups=P=>FIELDS.map(n=>[n,P.filter(p=>p.field===n)]).filter(x=>x[1].lengt
 const fam=([f,L])=>{const b=alive(L)[0];return `<button type="button" class="fam" data-field="${esc(f)}" ${paint(f)}><span class="ft"><span class="n">${fa(L.length)}<small>نفر</small></span>${pic(f)}</span><span class="fb"><b>${esc(f)}</b><span class="sm">${ABOUT[f]||''}</span><span class="tg">${topTools(L,3).map(t=>`<bdi>${esc(short(t))}</bdi>`).join('')}</span><span class="fz"><span>میانه سابقه <b>${nf(median(L.map(p=>p.exp)))} سال</b></span>${b?`<span>بالاترین امتیاز <b>${fa(score(b))}</b></span>`:''}</span></span></button>`};
 function dashboard(){
   const P=people();
-  main.innerHTML=`<section class="hero"><canvas class="pool" role="img" aria-label="هر گوی یک متقاضی است و رنگش شاخه کاری او"></canvas><span class="tip" hidden></span><div class="wrap"><div class="txt"><h1>${fa(P.length)} متقاضی، بهترین‌ها جلوی چشم</h1><p>هر گوی یک نفر است. رنگش شاخه کاری و بزرگی‌اش سابقه اوست. رویشان دست بکش یا یکی را بزن.</p>
-  <div class="row"><a class="btn sun" href="#match">پیدا کردن نفر مناسب</a><a class="btn white" href="#best">دیدن برترین‌ها</a></div></div></div></section>
+  main.innerHTML=`<section class="hero"><div class="wrap"><div class="txt"><h1>${fa(P.length)} متقاضی، بهترین‌ها جلوی چشم</h1><p>شاخه را انتخاب کن و روی هر نفر بزن تا نام و مشخصاتش بیاید. نفرات به ترتیب امتیاز کنار هم هستند.</p>
+  <div class="row"><a class="btn sun" href="#match">پیدا کردن نفر مناسب</a><a class="btn white" href="#best">دیدن برترین‌ها</a></div></div>${crowdHTML(groups(P))}</div></section>
   <section class="wrap sec"><div class="head"><h2>دسته‌بندی‌ها</h2><a class="btn" href="#people">دیدن همه ${fa(P.length)} نفر</a></div><div class="fams">${groups(P).map(fam).join('')}</div></section>
   <section class="wrap quick">${[['match','find','پیدا کردن نفر','بگو چه کاری داری'],['best','cup','برترین‌ها','رتبه‌بندی با معیار خودت'],['compare','scale','مقایسه','تا ۴ نفر کنار هم'],['team','team','تیم‌ساز','چیدن تیم با بودجه']].map(q=>`<a href="#${q[0]}">${ico(q[1])}<span><b>${q[2]}</b><small>${q[3]}</small></span></a>`).join('')}</section>
   <section class="wrap sec"><div class="head"><h2>سه امتیاز بالا</h2><a class="btn" href="#best">کل رتبه‌بندی و معیارها</a></div>${podium(alive(P))}</section>
   ${LOCK()?`<section class="wrap" style="padding-bottom:clamp(36px,5vw,76px)"><div class="call"><div><h2>نام و تماس متقاضی‌ها</h2><p>نام، شماره، ایمیل، سن، حقوق، نمونه‌کار و رزومه با رمز باز می‌شوند.</p>${lockBtn('ورود با رمز','btn')}</div>${ico('lock')}</div></section>`:`<section class="wrap" style="padding-bottom:clamp(36px,5vw,76px)"><div class="call"><div><h2>نمایش به کارفرما</h2><p>یک صفحه مرتب از نفرات منتخب با سابقه و لینک نمونه‌کار. شماره تماس، ایمیل و فایل رزومه در آن نیست.</p><a class="btn" href="#employer">باز کردن نمای کارفرما</a></div>${ico('case')}</div></section>`}${foot()}`;
-  field(P);
 }
 const foot=()=>`<footer><div class="wrap"><span>پنل استخدام</span><span>امتیازها از متن رزومه و ستاره نمونه‌کارها حساب می‌شوند. سن و جنسیت در آن اثری ندارند.</span></div></footer>`;
 const cities=P=>Object.entries(P.reduce((a,p)=>(a[town(p)]=(a[town(p)]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]);
@@ -381,7 +375,7 @@ function employerView(){
   const L=admin?chosen():[...(shows||[])].sort((a,b)=>a.order-b.order), strip=o=>JSON.stringify(Object.keys(o).filter(k=>k!=='id').sort().map(k=>[k,o[k]]));
   const same=admin&&shows&&shows.length===L.length&&L.every(p=>shows.some(s=>strip(s)===strip(p)));
   const n=people().filter(p=>p.star).length;
-  main.innerHTML=(admin?'':`<section class="hero small"><canvas class="pool" aria-hidden="true"></canvas><span class="tip" hidden></span><div class="wrap"><div class="txt"><h1>معرفی نفرات منتخب</h1><p>سابقه، مهارت و نمونه‌کار هر نفر را اینجا ببینید.</p></div></div></section>`)+`<div class="wrap">${admin?`<div class="manage"><h3>این بخش را فقط تو می‌بینی</h3><p class="sm">${n?`${fa(n)} نفری که «انتخاب» کرده‌ای اینجا هستند.`:'هنوز کسی را «انتخاب» نکرده‌ای، برای همین ۱۰ امتیاز اول اینجا هستند.'} کارفرما شماره، ایمیل، سن، یادداشت‌ها و فایل رزومه را نمی‌بیند. ${window.HOSTED?'برای فرستادن همین فهرست، فایلش را دانلود کن.':same?'نسخه کارفرما به‌روز است.':'<b>نسخه‌ای که کارفرما می‌بیند با این فهرست فرق دارد.</b>'}</p><div class="row">${window.HOSTED?'':`<button type="button" class="sun" id="pubshow"${same?' disabled':''}>به‌روز کردن نسخه کارفرما</button>`}<button type="button" id="filex" class="${window.HOSTED?'sun':'white'}"${dl?'':' hidden'}>دانلود فایل برای فرستادن</button></div></div>`:''}<div style="padding-block:20px 70px">${L.length?showHTML(L):`<div class="empty">${ico('case')}<h2>هنوز کسی معرفی نشده</h2></div>`}</div></div>${foot()}`;if(!admin)field(L);
+  main.innerHTML=(admin?'':`<section class="hero small"><div class="wrap"><div class="txt"><h1>معرفی نفرات منتخب</h1><p>سابقه، مهارت و نمونه‌کار هر نفر را اینجا ببینید.</p></div>${crowdHTML([['نفرات منتخب',L]],true)}</div></section>`)+`<div class="wrap">${admin?`<div class="manage"><h3>این بخش را فقط تو می‌بینی</h3><p class="sm">${n?`${fa(n)} نفری که «انتخاب» کرده‌ای اینجا هستند.`:'هنوز کسی را «انتخاب» نکرده‌ای، برای همین ۱۰ امتیاز اول اینجا هستند.'} کارفرما شماره، ایمیل، سن، یادداشت‌ها و فایل رزومه را نمی‌بیند. ${window.HOSTED?'برای فرستادن همین فهرست، فایلش را دانلود کن.':same?'نسخه کارفرما به‌روز است.':'<b>نسخه‌ای که کارفرما می‌بیند با این فهرست فرق دارد.</b>'}</p><div class="row">${window.HOSTED?'':`<button type="button" class="sun" id="pubshow"${same?' disabled':''}>به‌روز کردن نسخه کارفرما</button>`}<button type="button" id="filex" class="${window.HOSTED?'sun':'white'}"${dl?'':' hidden'}>دانلود فایل برای فرستادن</button></div></div>`:''}<div style="padding-block:20px 70px">${L.length?showHTML(L):`<div class="empty">${ico('case')}<h2>هنوز کسی معرفی نشده</h2></div>`}</div></div>${foot()}`;
 }
 async function publishShow(b){
   b.disabled=true;const L=alive(people()),S=L.filter(p=>p.star),P=(S.length?S:L.slice(0,10));
@@ -466,13 +460,15 @@ $('#profile').addEventListener('close',()=>{flush();openId=null;document.body.ap
 $('#profile').addEventListener('submit',e=>{e.preventDefault();const o={};for(const [k,v] of new FormData(e.target))o[k]=['age','exp','smin','smax'].includes(k)?(digits(v)===''?null:+digits(v)):k==='mobile'?digits(v):v.trim();o.auto=false;flush();if(save(openId,{over:o},'اطلاعات اصلاح شد'))profile(openId)});
 /* login */
 let want=null;
+const LD=window.LDSVG||'';
 function login(){
-  want=openId;const d=$('#login');d.innerHTML=`<div class="side" aria-hidden="true"></div><form id="gate"><button type="button" class="x" data-close aria-label="بستن">×</button><h2>ورود به اطلاعات متقاضی‌ها</h2><p class="dim">نام، تماس، حقوق و نمونه‌کارها بعد از ورود باز می‌شوند.</p><label for="pass">رمز</label><div class="pw"><input id="pass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required dir="ltr"><button type="button" id="eye" aria-pressed="false">نشان بده</button></div><label class="keep" for="keep"><input type="checkbox" id="keep">در این دستگاه یادش بماند</label><button class="btn sun">ورود</button><p id="bad" role="alert"></p></form>`;
+  want=openId;const d=$('#login');d.innerHTML=`<div class="side" aria-hidden="true"><div class="ld in" hidden>${LD}</div></div><form id="gate"><button type="button" class="x" data-close aria-label="بستن">×</button><h2>ورود به اطلاعات متقاضی‌ها</h2><p class="dim">نام، تماس، حقوق و نمونه‌کارها بعد از ورود باز می‌شوند.</p><label for="pass">رمز</label><div class="pw"><input id="pass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required dir="ltr"><button type="button" id="eye" aria-pressed="false">نشان بده</button></div><label class="keep" for="keep"><input type="checkbox" id="keep">در این دستگاه یادش بماند</label><button class="btn sun">ورود</button><p id="bad" role="alert"></p></form>`;
   if($('#profile').open)$('#profile').close();layer(d);$('#pass').focus();
 }
 $('#login').addEventListener('close',()=>{if(LOCK()){want=null;wantView=null}});
-$('#login').addEventListener('submit',async e=>{e.preventDefault();const b=$('#gate .sun'),bad=$('#bad');b.disabled=true;b.textContent='در حال باز کردن…';bad.textContent='';
+$('#login').addEventListener('submit',async e=>{e.preventDefault();const b=$('#gate .sun'),bad=$('#bad');b.disabled=true;b.textContent='در حال باز کردن…';bad.textContent='';const lb=$('#login .ld'),t0=performance.now(),tau=+mem('panel-ms')||2200;lb.hidden=false;const tick=setInterval(()=>window.ldSet?.(lb,1-Math.exp(-1.6*(performance.now()-t0)/tau)),60);
   let r;try{r=await window.unlock($('#pass').value,$('#keep').checked);if(!r)bad.textContent='رمز درست نیست.'}catch{bad.textContent='اطلاعات کامل نرسید. اینترنت را چک کن و دوباره بزن.'}
+  clearInterval(tick);if(r){mem('panel-ms',String(Math.round(performance.now()-t0)));window.ldSet?.(lb,1)}else lb.hidden=true;
   if(r)$('#login').close();else{b.disabled=false;b.textContent='ورود'}});
 $('#login').addEventListener('click',e=>{const b=e.target.closest('#eye');if(b){const i=$('#pass'),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'پنهان کن':'نشان بده';b.setAttribute('aria-pressed',s);i.focus()}});
 // called by gate.js once the data is decrypted, just before the new records arrive
