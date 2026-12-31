@@ -238,8 +238,29 @@ function stagesView(){
 }
 
 /* compare */
+// cgr: the category being compared, 'f:field' or 'k:working group'; '' means anybody with anybody
+let cgr='',cby=0,call=false,stash=null;
+const inG=p=>!cgr||(cgr[0]==='f'?p.field===cgr.slice(2):kindOf(p)===cgr.slice(2)), gname=()=>cgr[0]==='k'?KIND[cgr.slice(2)][0]:cgr.slice(2);
+function pickG(v){
+  if(v===cgr)return;if(!cgr&&!autoC)stash=[...cmp];cgr=v;cby=0;call=false;
+  if(v){cmp=new Set(alive(people()).filter(inG).slice(0,3).map(p=>p.id));autoC=true}else{cmp=new Set((stash||[]).filter(id=>cands.has(id)));autoC=!cmp.size;stash=null}
+  ver++;if(shown==='compare')draw();
+}
+function groupTable(G,M){
+  const top=M.map(([,g,,,low])=>{const v=G.map(g).filter(x=>x>0);return v.length<2?null:low?Math.min(...v):Math.max(...v)}),m=M[cby]||M[0],low=m[4];
+  const S=[...G].sort((a,b)=>{const x=m[1](a),y=m[1](b);return low?(x||1e9)-(y||1e9):y-x}),L=call?S:S.slice(0,8);
+  return `<section class="gt"><div class="head"><h2>${esc(gname())}، ${fa(G.length)} نفر</h2><button type="button" class="sun" data-side ${cmp.size?'':'disabled'}>${fa(cmp.size)} نفر انتخابی کنار هم</button></div>
+  <p class="dim">روی عنوان هر ستون بزن تا به همان ترتیب شوند. بهترین هر ستون زرد است. تا ۴ نفر را برای مقایسه دقیق انتخاب کن.</p>
+  <div class="scroll tbl"><table><thead><tr><th>نفر</th><th>انتخاب</th>${M.map((x,i)=>`<th aria-sort="${x===m?low?'ascending':'descending':'none'}"><button type="button" data-cby="${i}" aria-pressed="${x===m}">${x[0]}</button></th>`).join('')}${LOCK()?'':'<th>جنسیت و سن</th>'}<th>شهر</th><th>نرم‌افزارهای اصلی</th></tr></thead><tbody>${L.map((p,i)=>`<tr class="${cmp.has(p.id)?'on':''}"><td><button type="button" class="open" data-open="${esc(p.id)}"><b>${fa(i+1)}. ${esc(p.name)}</b></button></td><td><button type="button" class="cin" data-cin="${esc(p.id)}" aria-pressed="${cmp.has(p.id)}" aria-label="انتخاب ${esc(p.name)}">${cmp.has(p.id)?'✓':'+'}</button></td>${M.map(([,g,fmt],j)=>{const v=g(p);return `<td>${v&&v===top[j]?`<span class="bst">${fmt(v,p)}</span>`:fmt(v,p)}</td>`}).join('')}${LOCK()?'':`<td>${F([p.gender,p.age].filter(Boolean).join('، '))}</td>`}<td>${esc(p.city||'–')}</td><td>${softs(p,3)}</td></tr>`).join('')}</tbody></table></div>${S.length>8?`<button type="button" data-call>${call?'فقط ۸ نفر اول':`دیدن همه ${fa(S.length)} نفر`}</button>`:''}</section>`;
+}
+// the categories themselves, side by side
+function groupsTable(P){
+  const K=LOCK(),avg=L=>Math.round(L.reduce((a,p)=>a+score(p),0)/L.length);
+  return `<section class="gt"><h2>خود دسته‌ها کنار هم</h2><p class="dim">روی نام هر دسته بزن تا نفرات همان دسته با هم مقایسه شوند.</p><div class="scroll tbl"><table><thead><tr>${['دسته','نفر','میانگین امتیاز','میانه سابقه',...(K?[]:['میانه کف حقوق (م تومان)']),'نرم‌افزارهای رایج'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${groups(P).map(([n,G])=>`<tr><td><button type="button" class="open" data-cgr="f:${esc(n)}"><b>${esc(n)}</b></button></td><td><b>${fa(G.length)}</b></td><td>${fa(avg(G))} از ۱۰۰</td><td>${nf(median(G.map(p=>p.exp)))} سال</td>${K?'':`<td>${nf(median(G.map(p=>p.smin)))}</td>`}<td><div class="tg">${topTools(G,3).map(t=>`<bdi>${esc(short(t))}</bdi>`).join('')}</div></td></tr>`).join('')}</tbody></table></div></section>`;
+}
 function compareView(){
-  const P=alive(people()), K=LOCK();if(!cmp.size){autoC=true;P.slice(0,3).forEach(p=>cmp.add(p.id))}
+  const A=alive(people()), K=LOCK();if(cgr&&[...cmp].map(one).some(p=>p&&!inG(p)))cgr='',stash=null;
+  const P=A.filter(inG);if(!cmp.size&&!cgr){autoC=true;P.slice(0,3).forEach(p=>cmp.add(p.id))}
   const L=[...cmp].map(one).filter(Boolean).slice(0,4), n=L.length, tool=p=>main3(p).reduce((a,s)=>a+s[1],0);
   const M=[['امتیاز کل',score,v=>fa(v)+' از ۱۰۰',100],['سابقه کار',p=>p.exp||0,v=>v?nf(v)+' سال':'ثبت نشده'],['قدرت نرم‌افزار',tool,(v,p)=>fa(main3(p).length)+' نرم‌افزار'],['نمونه‌کار',p=>p.rating?p.rating*10:nlinks(p),(v,p)=>p.rating?fa(p.rating)+' ستاره':fa(nlinks(p))+' لینک'],...(K?[]:[['حقوق درخواستی',p=>p.smin||0,(v,p)=>money(p)+(p.smin?' م تومان':''),0,true]])];
   const best=(g,low)=>{const v=L.map(g).filter(x=>x>0);if(v.length<2)return null;const b=low?Math.min(...v):Math.max(...v);return v.every(x=>x===b)?null:b};
@@ -247,12 +268,15 @@ function compareView(){
   const row=(t,cells)=>`<h3 class="cl">${t}</h3>${cells.join('')}`, cell=(p,h,c='')=>`<div class="cc ${c}">${h}</div>`;
   const U=Object.entries(L.flatMap(main3).reduce((a,s)=>(a[s[0]]=(a[s[0]]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).slice(0,14).map(x=>x[0]);
   main.innerHTML=`<div class="wrap sec"><div class="tools"><h1>مقایسه</h1>${n<4?`<select id="addcmp" aria-label="اضافه کردن نفر"><option value="">اضافه کردن نفر…</option>${P.filter(p=>!cmp.has(p.id)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}، ${esc(p.field)}، امتیاز ${fa(score(p))}</option>`).join('')}</select>`:'<span class="dim">چهار نفر کامل شد</span>'}${n?`<button type="button" id="nocmp">خالی کردن</button>${window.HOSTED?'<button type="button" data-print>چاپ یا PDF</button>':''}`:''}</div>
+  <p class="cq">کدام دسته را با هم مقایسه کنیم؟</p><div class="rail" role="group" aria-label="دسته برای مقایسه"><button type="button" data-cgr="" aria-pressed="${!cgr}">${ico('folk')}<span>نفرات دلخواه<b>${fa(A.length)}</b></span></button>${groups(A).map(([n,G])=>`<button type="button" data-cgr="f:${esc(n)}" ${paint(n)} aria-pressed="${cgr==='f:'+n}">${pic(n)}<span>${esc(n)}<b>${fa(G.length)}</b></span></button>`).join('')}</div>
+  <div class="kpick" role="group" aria-label="گروه کاری">${Object.keys(KIND).map(k=>`<button type="button" class="kd k-${k}" data-cgr="k:${k}" aria-pressed="${cgr==='k:'+k}">${KIND[k][0]}، ${fa(A.filter(p=>kindOf(p)===k).length)}</button>`).join('')}</div>
+  ${cgr?groupTable(P,M)+'<h2 id="side">مقایسه دقیق نفرات انتخابی</h2>':''}
   ${!n?`<div class="empty">${ico('scale')}<h2>دو تا چهار نفر را انتخاب کن</h2></div>`:`<div class="scroll cmpw"><div class="cg" style="--n:${n}">
   ${L.map((p,i)=>`<div class="cx" ${paint(p.field)}><button type="button" class="rm" data-rm="${esc(p.id)}" aria-label="حذف ${esc(p.name)}">×</button>${pic(p.field)}<button type="button" class="open" data-open="${esc(p.id)}"><b>${esc(p.name)}</b><span>${esc(p.field)}</span></button><p class="win">${wins[i].length?'جلوتر در: '+wins[i].join('، '):'در هیچ معیاری اول نیست'}</p></div>`).join('')}
   ${M.map(([t,g,fmt,cap,low])=>{const mx=cap||Math.max(1,...L.map(g)),b=best(g,low);return row(t+(low?' (کمتر بهتر)':''),L.map(p=>{const v=g(p),w=b!=null&&v===b;return cell(p,`<div class="cv"><b>${fmt(v,p)}</b>${w?'<span class="bst">بهترین</span>':''}</div><span class="meter" ${paint(p.field)}><i style="width:${v/mx*100}%"></i></span>`,w?'w':'')}))}).join('')}
   ${row('نرم‌افزارها',L.map(p=>cell(p,`<ul class="mx">${U.map(u=>{const s=(p.soft||[]).find(x=>x[0]===u);return `<li class="${s?'':'no'}"><bdi>${esc(short(u))}</bdi>${dots(s?s[1]:0)}</li>`}).join('')}</ul>`)))}
   ${row('مشخصات',L.map(p=>cell(p,`${kd(p)}<p>${F(K?p.city||'–':age(p))}</p>${K?`<div class="tags">${(p.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>${lockBtn('نام، سن و تماس')}`:`<p class="dim sm">${F(p.note||p.head)}</p>`}`)))}
-  ${K?'':row('سابقه کار',L.map(p=>cell(p,(p.jobs||[]).slice(0,3).map(j=>`<p class="sm"><b>${F(j.t)}</b><br>${F(j.c)}<br><span class="dim">${F(j.d)}</span></p>`).join('')||'<p class="dim sm">ثبت نشده</p>')))+row('نمونه‌کار و تماس',L.map(p=>cell(p,`<div class="links">${folio(p,6)}</div><div class="links">${p.mobile?`<button type="button" class="sm2" data-copy="${esc(p.mobile)}"><bdi class="ltr">${esc(p.mobile)}</bdi></button><a class="btn sm2" target="_blank" rel="noopener" href="${esc(wa(p))}">واتساپ</a>`:''}</div>${p.memo?`<p class="sm">${esc(p.memo)}</p>`:''}${starBtn(p)}`)))}</div></div>`}</div>${foot()}`;
+  ${K?'':row('سابقه کار',L.map(p=>cell(p,(p.jobs||[]).slice(0,3).map(j=>`<p class="sm"><b>${F(j.t)}</b><br>${F(j.c)}<br><span class="dim">${F(j.d)}</span></p>`).join('')||'<p class="dim sm">ثبت نشده</p>')))+row('نمونه‌کار و تماس',L.map(p=>cell(p,`<div class="links">${folio(p,6)}</div><div class="links">${p.mobile?`<button type="button" class="sm2" data-copy="${esc(p.mobile)}"><bdi class="ltr">${esc(p.mobile)}</bdi></button><a class="btn sm2" target="_blank" rel="noopener" href="${esc(wa(p))}">واتساپ</a>`:''}</div>${p.memo?`<p class="sm">${esc(p.memo)}</p>`:''}${starBtn(p)}`)))}</div></div>`}${cgr?'':groupsTable(A)}</div>${foot()}`;
 }
 
 /* statistics */
@@ -271,40 +295,63 @@ function statsView(){
   ${K?`<section class="lockbox">${ico('lock')}<h3>سن، جنسیت و حقوق</h3><p>این آمار بعد از ورود دیده می‌شود.</p>${lockBtn('ورود با رمز','btn')}</section>`:`<section><h2>میانه کف حقوق هر شاخه (م تومان)</h2>${hb(by(L=>median(L.filter(p=>p.smin).map(p=>p.smin))),'data-field',v=>nf(v))}</section><section><h2>سن</h2>${colm(AGES.map((a,i)=>[a[0],P.filter(p=>p.age>=a[1]&&p.age<=a[2]).length,i]),'data-age')}</section><section><h2>زن و مرد</h2><div class="split"><button type="button" data-gen="زن" style="--n:${W2}">زن<span>${fa(W2)}</span></button><button type="button" data-gen="مرد" style="--n:${M2}">مرد<span>${fa(M2)}</span></button></div></section>`}</div></div>${foot()}`;
 }
 /* finder: say what the job needs, see who fits and why */
-const JOBS=[['تدوینگر ریلز',{field:['موشن و تدوین','تدوین و فیلم‌برداری'],tools:['Adobe Premiere','Adobe After Effects'],exp:2}],['موشن‌کار',{field:['موشن و گرافیک','موشن و تدوین'],tools:['Adobe After Effects','Adobe Illustrator'],exp:3}],['سازنده ویدیو با هوش مصنوعی',{field:['ویدیو با هوش مصنوعی'],tools:['Generative AI – Video & Avatar','Adobe Premiere'],exp:1,ai:true}],['سه‌بعدی‌کار',{field:['انیمیشن و سه‌بعدی'],tools:['Blender','Cinema 4D'],exp:2}],['گرافیست',{field:['گرافیک و تصویرسازی','موشن و گرافیک'],tools:['Adobe Photoshop','Adobe Illustrator'],exp:2}],['مسئول محتوا',{field:['محتوا و سوشال'],tools:['Adobe Photoshop'],exp:1}]];
-const N0={job:'',field:[],tools:[],exp:0,city:'',budget:'',ai:false};let need={...N0};
+const JOBS=[['تدوینگر ریلز',{field:['موشن و تدوین','تدوین و فیلم‌برداری'],tools:['Adobe Premiere','Adobe After Effects'],exp:2}],['موشن‌کار',{field:['موشن و گرافیک','موشن و تدوین'],tools:['Adobe After Effects','Adobe Illustrator'],exp:3}],['سازنده ویدیو با هوش مصنوعی',{field:['ویدیو با هوش مصنوعی'],tools:['Generative AI – Video & Avatar','Adobe Premiere'],exp:1}],['سه‌بعدی‌کار',{field:['انیمیشن و سه‌بعدی'],tools:['Blender','Cinema 4D'],exp:2}],['گرافیست',{field:['گرافیک و تصویرسازی','موشن و گرافیک'],tools:['Adobe Photoshop','Adobe Illustrator'],exp:2}],['مسئول محتوا',{field:['محتوا و سوشال'],tools:['Adobe Photoshop'],exp:1}]];
+const N0={job:'',field:[],kind:'',q:'',tools:[],exp:0,city:'',budget:'',gender:'',a1:'',a2:''};let need={...N0},more=10;
+// category, words, gender and age decide who is in the list; the rest decides the order
+const hard=p=>(!need.field.length||need.field.includes(p.field))&&(!need.kind||kindOf(p)===need.kind)&&words(p,need.q)&&(LOCK()||(!need.gender||p.gender===need.gender)&&within(p.age,need.a1,need.a2));
+const found=()=>alive(people()).filter(hard).map(fit).sort((a,b)=>b.v-a.v||score(b.p)-score(a.p));
 function fit(p){
   const R=[];
-  if(need.field.length)R.push([30,need.field.includes(p.field)?1:0,'شاخه '+p.field]);
   for(const t of need.tools){const l=(p.soft||[]).find(s=>s[0]===t)?.[1]||0;R.push([40/need.tools.length,l?[0,.5,.8,1][l]:0,`<bdi>${esc(short(t))}</bdi>`])}
   if(need.exp)R.push([20,Math.min((p.exp||0)/need.exp,1),p.exp?nf(p.exp)+' سال سابقه':'سابقه ثبت نشده']);
-  if(need.ai)R.push([15,p.ai??isAI(p),'هوش مصنوعی']);
   if(need.city)R.push([10,town(p)===need.city?1:0,need.city]);
   if(need.budget&&!LOCK())R.push([15,!p.smin?.4:p.smin<=+need.budget?1:Math.max(0,1-(p.smin-need.budget)/need.budget*2),p.smin?money(p)+' م تومان':'حقوق نامعلوم']);
   const t=R.reduce((a,r)=>a+r[0],0);return {p,R,v:t?Math.round(R.reduce((a,r)=>a+r[0]*r[1],0)/t*100):0};
 }
 function matchView(){
-  const P=people(),K=LOCK();
-  main.innerHTML=`<div class="wrap sec"><div class="title">${ico('find')}<div><h1>پیدا کردن نفر مناسب</h1><p class="dim">یک کار آماده را بزن یا خودت بگو چه کسی را می‌خواهی. نزدیک‌ترین‌ها با دلیلشان می‌آیند.</p></div></div>
-  <div class="chips big" id="jobs"></div><div class="mgrid"><div class="filters nform"><fieldset><legend>شاخه</legend><div class="chips" id="nf"></div></fieldset><fieldset><legend>نرم‌افزارهای لازم</legend><div class="chips" id="nt"></div></fieldset>
-  <fieldset><legend><label for="nexp">حداقل سابقه: <b id="nev"></b></label></legend><input type="range" id="nexp" min="0" max="10" value="${need.exp}"></fieldset><fieldset><legend><label for="ncity">شهر</label></legend><select id="ncity">${opts(cities(P).map(c=>c[0]).filter(c=>c!=='شهرهای دیگر'),need.city,'فرقی ندارد')}</select></fieldset>
-  ${K?'':`<fieldset><legend><label for="nbud">حقوق تا (میلیون تومان)</label></legend><input id="nbud" inputmode="numeric" value="${F(need.budget)}"></fieldset>`}<fieldset><label class="cmpl"><input type="checkbox" id="nai"${need.ai?' checked':''}>با هوش مصنوعی کار کرده باشد</label><button type="button" data-nclear>از نو</button></fieldset></div><div id="hits"></div></div></div>${foot()}`;hits();
+  const P=people(),K=LOCK(),num=(id,k,ph,t)=>`<input id="${id}" data-nn="${k}" inputmode="numeric" placeholder="${ph}" aria-label="${t}" value="${F(need[k])}">`,row=(t,u,id,inp='')=>`<div class="qr" role="group" aria-label="${t}"><span class="ql">${t}${u?`<small>${u}</small>`:''}</span>${inp?`<span class="ft2">${inp}</span>`:''}<div class="qs" id="${id}"></div></div>`;
+  main.innerHTML=`<div class="wrap sec fnd"><div class="title">${ico('find')}<div><h1>پیدا کردن نفر مناسب</h1><p class="dim">اول دسته را بزن، بعد هر شرطی که برایت مهم است. نتیجه همان لحظه عوض می‌شود.</p></div></div>
+  <h2 class="stp"><b>۱</b>چه دسته‌ای می‌خواهی؟</h2><div class="rail" id="nf" role="group" aria-label="دسته"></div><div class="kpick" id="nk" role="group" aria-label="گروه کاری"></div><button type="button" class="sun jump" data-jump hidden></button>
+  <h2 class="stp"><b>۲</b>چه چیزهایی مهم است؟</h2><div class="qbar"><div class="qr"><span class="ql">کار آماده</span><div class="qs" id="jobs"></div></div>
+  <div class="qr"><label class="ql" for="nq">کلمه</label><div class="qs"><input id="nq" type="search" placeholder="${K?'مثلاً بلندر، ریلز، لوگو':'نام، مهارت یا شرکت'}" value="${esc(need.q)}"></div></div>
+  ${row('نرم‌افزار','','nt')}${row('سابقه','حداقل','ne')}${row('شهر','','nc')}${K?`<div class="qr"><span class="ql">قفل<small>با رمز باز می‌شود</small></span><div class="qs">${['حقوق','سن','زن و مرد'].map(t=>lockBtn(t)).join('')}</div></div>`:row('حقوق تا','میلیون تومان','nb',num('nbud','budget','تا','حقوق تا'))+row('سن','سال','na',num('na1','a1','از','سن از')+num('na2','a2','تا','سن تا'))+row('جنسیت','','ng')}</div>
+  <h2 class="stp" id="s3"><b>۳</b>این‌ها پیدا شدند</h2><div id="hits"></div></div>${foot()}`;hits();
 }
 function hits(){
-  const P=alive(people()),T=[...new Set([...need.tools,...topTools(P,14)])],b=(k,v,on,t)=>`<button type="button" data-${k}="${esc(v)}" aria-pressed="${on}"${k==='nfield'?' '+paint(v):''}>${t||esc(v)}</button>`;
-  $('#jobs').innerHTML=JOBS.map(([n],i)=>b('job',i,need.job===n,n)).join('');$('#nf').innerHTML=groups(P).map(([n])=>b('nfield',n,need.field.includes(n))).join('');$('#nt').innerHTML=T.map(t=>b('ntool',t,need.tools.includes(t),`<bdi>${esc(short(t))}</bdi>`)).join('');$('#nev').textContent=need.exp?fa(need.exp)+' سال':'مهم نیست';
-  const any=need.field.length||need.tools.length||need.exp||need.ai||need.city||(need.budget&&!LOCK()),L=any?P.map(fit).sort((a,b)=>b.v-a.v||score(b.p)-score(a.p)).slice(0,10):[];
-  $('#hits').innerHTML=!any?`<div class="empty">${ico('folk')}<h3>چه کسی را لازم داری؟</h3><p>از بالا یک کار را بزن، مثلاً «تدوینگر ریلز».</p></div>`:`<div class="head"><h2>${fa(L.length)} نفر نزدیک‌تر</h2><div class="row"><button type="button" class="sun" data-hcmp>مقایسه سه نفر اول</button></div></div><ol class="hitl">${L.map(({p,R,v})=>`<li class="hit" ${paint(p.field)}><span class="badge">${pic(p.field)}</span><button type="button" class="open" data-open="${esc(p.id)}"><h3>${esc(p.name)}</h3><span class="sm dim">${esc(p.field)}، ${exps(p)}${p.city?'، '+esc(town(p)):''}</span><span class="why">${R.map(([,x,t])=>`<span class="${x>=.8?'y':x>0?'h':'z'}">${x>=.8?'✓':x>0?'≈':'✕'} ${t}</span>`).join('')}</span></button><b class="pc2">${fa(v)}٪<small>تناسب</small></b>${cmpBox(p)}</li>`).join('')}</ol><p class="sm dim">✓ یعنی دارد، ≈ یعنی تا حدی، ✕ یعنی در رزومه نیامده. سن و جنسیت در این عدد اثری ندارند.</p>`;
+  const K=LOCK(),P=alive(people()),G=need.field.length||need.kind?P.filter(p=>(!need.field.length||need.field.includes(p.field))&&(!need.kind||kindOf(p)===need.kind)):P,T=[...new Set([...need.tools,...topTools(G,12)])];
+  const b=(k,v,on,t,x='')=>`<button type="button" data-${k}="${esc(v)}" aria-pressed="${on}" ${x}>${t||esc(v)}</button>`,put=(id,h)=>{const e=$(id);if(!e)return;const x=e.scrollLeft;e.innerHTML=h;e.scrollLeft=x};
+  put('#jobs',JOBS.map(([n],i)=>b('job',i,need.job===n,n)).join(''));
+  put('#nf',`<button type="button" data-nfield="" aria-pressed="${!need.field.length}">${ico('folk')}<span>همه<b>${fa(P.length)}</b></span></button>`+groups(P).map(([n,L])=>b('nfield',n,need.field.includes(n),`${pic(n)}<span>${esc(n)}<b>${fa(L.length)}</b></span>`,paint(n))).join(''));
+  put('#nk',Object.keys(KIND).map(k=>b('nkind',k,need.kind===k,KIND[k][0],`class="kd k-${k}"`)).join(''));
+  put('#nt',T.map(t=>b('ntool',t,need.tools.includes(t),`<bdi>${esc(short(t))}</bdi>`)).join(''));
+  put('#ne',[0,1,2,3,5,10].map(n=>b('nexp',n,need.exp===n,n?fa(n)+' سال':'مهم نیست')).join(''));
+  put('#nc',cities(P).map(c=>c[0]).filter(c=>c!=='شهرهای دیگر'&&c!=='نامشخص').slice(0,8).map(c=>b('ncity',c,need.city===c)).join(''));
+  put('#nb',['25','35','45','60'].map(v=>b('nbud',v,need.budget===v,fa(v))).join(''));
+  put('#na',ROWS.age[0].map((x,i)=>b('nage',i,need.a1===x[1]&&need.a2===x[2]&&(x[1]||x[2])!=='',x[0])).join(''));
+  put('#ng',['زن','مرد'].map(v=>b('ngen',v,need.gender===v)).join(''));
+  for(const e of $$('[data-nn]'))if(e!==document.activeElement)e.value=fa(need[e.dataset.nn]);
+  const pre=need.tools.length||need.exp||need.city||need.budget&&!K,any=pre||need.field.length||need.kind||need.q.trim()||!K&&(need.gender||need.a1!==''||need.a2!==''),H=any?found():[],L=H.slice(0,more);
+  const g=need.field.length===1&&!need.kind?'f:'+need.field[0]:need.kind&&!need.field.length?'k:'+need.kind:'';
+  const j=$('.jump');j.hidden=!H.length;j.textContent=`${fa(H.length)} نفر پیدا شد، نشانم بده`;
+  $('#hits').innerHTML=!any?`<div class="empty">${ico('folk')}<h3>هنوز چیزی انتخاب نکرده‌ای</h3><p>از بالا یک دسته را بزن، مثلاً «تدوین و فیلم‌برداری».</p></div>`:!H.length?`<div class="empty">${ico('find')}<h3>کسی با این دسته و شرط‌ها پیدا نشد</h3><button type="button" class="sun" data-nclear>از نو</button></div>`
+  :`<div class="tools"><h2>${fa(H.length)} نفر${pre?'، نزدیک‌ترین‌ها اول':''}</h2>${H.length>1?`<button type="button" class="sun" data-hcmp>مقایسه ${H.length>2?'سه':'دو'} نفر اول</button>`:''}${g&&H.length>1?`<button type="button" data-hgrp="${esc(g)}">مقایسه همه این دسته</button>`:''}<button type="button" data-nclear>از نو</button></div><p class="dim hlp">هر کس را خواستی با «مقایسه» علامت بزن، بعد دکمه «مقایسه کن» را پایین صفحه بزن.</p>
+  <ol class="hitl">${L.map(({p,R,v})=>`<li class="hit" ${paint(p.field)}><span class="badge">${pic(p.field)}</span><button type="button" class="open" data-open="${esc(p.id)}"><h3>${esc(p.name)}</h3><span class="sm dim">${esc([p.field,exps(p)+(p.exp?' سابقه':''),p.city&&town(p),...(K?[]:[p.age&&fa(p.age)+' ساله',money(p)+' م تومان'])].filter(Boolean).join('، '))}</span>${R.length?`<span class="why">${R.map(([,x,t])=>`<span class="${x>=.8?'y':x>0?'h':'z'}">${x>=.8?'✓':x>0?'≈':'✕'} ${t}</span>`).join('')}</span>`:softs(p,3)}</button><b class="pc2">${pre?fa(v)+'٪':fa(score(p))}<small>${pre?'تناسب':'امتیاز'}</small></b>${cmpBox(p)}</li>`).join('')}</ol>${H.length>more?`<button type="button" data-hmore>دیدن ${fa(Math.min(10,H.length-more))} نفر بعدی</button>`:''}${R1(pre)}`;
 }
+const R1=pre=>pre?'<p class="sm dim">✓ یعنی دارد، ≈ یعنی تا حدی، ✕ یعنی در رزومه نیامده. سن و جنسیت در درصد اثری ندارند.</p>':'';
 const tog=(L,v)=>L.includes(v)?L.filter(x=>x!==v):[...L,v];
 function needClick(D){
-  if(D.job){const [n,o]=JOBS[D.job];need=need.job===n?{...N0}:{...N0,...o,job:n,city:need.city,budget:need.budget};$('#nexp').value=need.exp;$('#nai').checked=need.ai}
-  else if(D.nfield)need={...need,job:'',field:tog(need.field,D.nfield)};else if(D.ntool)need={...need,job:'',tools:tog(need.tools,D.ntool)};
+  const m=more;more=10;
+  if(D.job){const [n,o]=JOBS[D.job];need=need.job===n?{...N0}:{...N0,...o,job:n,city:need.city,budget:need.budget,gender:need.gender,a1:need.a1,a2:need.a2}}
+  else if('nfield' in D)need={...need,job:'',field:D.nfield?tog(need.field,D.nfield):[]};else if(D.ntool)need={...need,job:'',tools:tog(need.tools,D.ntool)};
+  else if(D.nkind)need.kind=need.kind===D.nkind?'':D.nkind;else if(D.nexp)need.exp=+D.nexp;else if(D.ncity)need.city=need.city===D.ncity?'':D.ncity;else if(D.nbud)need.budget=need.budget===D.nbud?'':D.nbud;else if(D.ngen)need.gender=need.gender===D.ngen?'':D.ngen;
+  else if(D.nage){const x=ROWS.age[0][D.nage],on=need.a1===x[1]&&need.a2===x[2];need.a1=on?'':x[1];need.a2=on?'':x[2]}
+  else if('hmore' in D)more=m+10;
+  else if(D.hgrp){cgr='';autoC=true;pickG(D.hgrp);fresh('compare');return true}
   else if('nclear' in D){need={...N0};relock=true;draw();return true}
-  else if('hcmp' in D){autoC=false;cmp=new Set(alive(people()).map(fit).sort((a,b)=>b.v-a.v||score(b.p)-score(a.p)).slice(0,3).map(x=>x.p.id));ver++;fresh('compare');return true}
-  else return false;const a=document.activeElement?.dataset,k=a&&Object.keys(a)[0],v=k&&a[k];hits();if(k)$$(`[data-${k}]`,main).find(x=>x.dataset[k]===v)?.focus({preventScroll:true});return true;
+  else if('hcmp' in D){autoC=false;cgr='';cmp=new Set(found().slice(0,3).map(x=>x.p.id));ver++;fresh('compare');return true}
+  else{more=m;return false}const a=document.activeElement?.dataset,k=a&&Object.keys(a)[0],v=k&&a[k];hits();if(k)$$(`[data-${k}]`,main).find(x=>x.dataset[k]===v)?.focus({preventScroll:true});return true;
 }
-function needInput(e){if(e.id==='nexp')need.exp=+e.value;else if(e.id==='ncity')need.city=e.value;else if(e.id==='nbud')need.budget=digits(e.value);else if(e.id==='nai')need.ai=e.checked;else return false;hits();return true}
+let nt=0;function needInput(e){if(e.id==='nq')need.q=e.value;else if(e.dataset.nn)need[e.dataset.nn]=digits(e.value);else return false;more=10;clearTimeout(nt);nt=setTimeout(()=>{if(shown==='match')hits()},130);return true}
 /* picks */
 function picksView(){
   const L=people().filter(p=>p.star).sort(sorts.score[1]);
@@ -356,8 +403,8 @@ function teamClick(D,b){
   else if('tnew' in D){const k=teams;teams=[];teamView();teams=k;scrollTo(0,0)}
   else if('tdel' in D){const old=teams,c=tcur;teams=teams.filter((x,i)=>i!==tcur);tcur=0;done();toast('تیم حذف شد',()=>{teams=old;tcur=c;done()})}
   else if(D.auto){autofill(D.auto==='1');done();if(team().slots.some(s=>!mate(s)))toast('برای بعضی جاها کسی پیدا نشد')}
-  else if('tcmp' in D){autoC=false;cmp=new Set(T.slots.map(s=>s.id).filter(id=>id&&cands.has(id)).slice(0,4));if(T.slots.filter(mate).length>4)toast('۴ نفر اول تیم آمدند');fresh('compare')}
-  else if('pcmp' in D){autoC=false;cmp=new Set(people().filter(p=>p.star).sort(sorts.score[1]).slice(0,4).map(p=>p.id));fresh('compare')}
+  else if('tcmp' in D){autoC=false;cgr='';cmp=new Set(T.slots.map(s=>s.id).filter(id=>id&&cands.has(id)).slice(0,4));if(T.slots.filter(mate).length>4)toast('۴ نفر اول تیم آمدند');fresh('compare')}
+  else if('pcmp' in D){autoC=false;cgr='';cmp=new Set(people().filter(p=>p.star).sort(sorts.score[1]).slice(0,4).map(p=>p.id));fresh('compare')}
   else if('pteam' in D){const L=people().filter(p=>p.star).sort(sorts.score[1]);newTeam('تیم منتخب‌ها',L.map(p=>p.field));team().slots.forEach((s,i)=>s.id=L[i].id);keepT();fresh('team')}
   else if('tcopy' in D){const t=[T.name,...T.slots.map(s=>[s.role||'آزاد',mate(s)]).map(([r,p])=>r+': '+(p?p.name+(p.exp?'، '+nf(p.exp)+' سال سابقه':'')+(LOCK()||!p.smin?'':'، '+money(p)+' میلیون'):'خالی'))].join('\n');navigator.clipboard.writeText(t).then(()=>toast('فهرست تیم کپی شد'),()=>toast('کپی نشد'))}
   else if(D.join){if(!T)newTeam('تیم من',['']);const U=team(),p=one(D.join);if(U.slots.some(s=>s.id===p.id)){toast('همین حالا در تیم هست');return true}const s=U.slots.find(s=>!mate(s)&&s.role===p.field)||U.slots.find(s=>!mate(s)&&!s.role);s?s.id=p.id:U.slots.push({role:p.field,id:p.id});done();toast('به «'+U.name+'» اضافه شد')}
@@ -456,7 +503,7 @@ function draw(){
   shown=v;relock=false;cmpbar();
 }
 const last={};
-function cmpbar(){const b=$('#cmpbar');b.hidden=!cmp.size||autoC||shown==='compare'||shown==='team'||!admin;b.innerHTML=`<span>${fa(cmp.size)} نفر برای مقایسه</span><button type="button" id="docmp" ${cmp.size<2?'disabled':''}>مقایسه کن</button><button type="button" id="nocmp" class="ghost">لغو</button>`}
+function cmpbar(){const b=$('#cmpbar');b.hidden=!cmp.size||autoC||shown==='compare'||shown==='team'||!admin;b.innerHTML=`<span class="cn2">${[...cmp].map(one).filter(Boolean).map(p=>`<button type="button" data-drop="${esc(p.id)}" aria-label="برداشتن ${esc(p.name)}">${esc(p.name)}<b aria-hidden="true">×</b></button>`).join('')}</span><button type="button" id="docmp" ${cmp.size<2?'disabled':''}>مقایسه کن</button><button type="button" id="nocmp" class="ghost">لغو</button>`}
 
 /* profile */
 const invite=p=>`سلام ${p.name} عزیز، رزومه شما را در جاب‌ویژن دیدیم و دوست داریم درباره همکاری بیشتر صحبت کنیم. چه زمانی برای یک گفت‌وگوی کوتاه مناسب است؟`;
@@ -535,7 +582,14 @@ document.addEventListener('click',async e=>{
   else if('clear' in D){f={...F0,sort:f.sort,split:f.split};const y=scrollY;peopleView();scrollTo(0,Math.min(y,$('.railw').offsetTop+$('.railw').offsetHeight))}
   else if('cat' in D){f.field=D.cat?[D.cat]:[];last.dashboard=D.cat;const y=scrollY;catHead();list();scrollTo(0,Math.min(y,$('.railw').offsetTop+$('.railw').offsetHeight))}
   else if(D.addtool){f.tool=f.tool===D.addtool?'':D.addtool;$('#f-tool').value=f.tool;catHead();list()}
-  else if('ctop' in D){autoC=false;cmp=new Set(alive(people()).filter(p=>p.field===f.field[0]).slice(0,3).map(p=>p.id));ver++;fresh('compare')}
+  else if(D.drop){cmp.delete(D.drop);ver++;$$('[data-cmp]').forEach(x=>{if(x.dataset.cmp===D.drop)x.checked=false});cmpbar();menu(shown)}
+  else if('cgr' in D)pickG(D.cgr)
+  else if(D.cby){cby=+D.cby;draw()}
+  else if('call' in D){call=!call;draw()}
+  else if('jump' in D)$('#s3').scrollIntoView({block:'start',behavior:still||lite?'auto':'smooth'})
+  else if('side' in D)$('#side').scrollIntoView({block:'start',behavior:still||lite?'auto':'smooth'})
+  else if(D.cin){if(!cmp.has(D.cin)&&cmp.size>=4)toast('۴ نفر کامل است. اول یکی را بردار.');else{autoC=false;cmp.has(D.cin)?cmp.delete(D.cin):cmp.add(D.cin);ver++;draw()}}
+  else if('ctop' in D){autoC=false;cgr='f:'+f.field[0];cby=0;call=false;stash=null;cmp=new Set(alive(people()).filter(p=>p.field===f.field[0]).slice(0,3).map(p=>p.id));ver++;fresh('compare')}
   else if('link' in D){const q=new URLSearchParams();for(const [k,v] of [['kind',f.kind],['field',f.field.join('|')],['tool',f.tool],['city',f.city],['from',f.e1],['to',f.e2],['q',f.q]])if(v)q.set(k,v);copy(location.href.split('#')[0]+'#people?'+q,'لینک کپی شد')}
   else if(D.sharep){const p=one(D.sharep);copy(location.href.split('#')[0]+'#people?id='+(p.pid||p.id),'لینک این نفر کپی شد. بدون رمز فقط مشخصات کاری دیده می‌شود.')}
   else if('print' in D)window.print()
@@ -544,8 +598,8 @@ document.addEventListener('click',async e=>{
   else if('backup' in D)backup()
   else if(needClick(D)){}
   else if(b.id==='onlystar'){f.star=!f.star;b.setAttribute('aria-pressed',f.star);list()}
-  else if(b.id==='docmp')location.hash='compare';else if(b.id==='nocmp'){cmp.clear();if(shown==='compare'){location.hash='people'}else draw()}
-  else if(D.rm){autoC=false;cmp.delete(D.rm);cmp.size?draw():location.hash='people'}
+  else if(b.id==='docmp'){cgr='';location.hash='compare'}else if(b.id==='nocmp'){cmp.clear();if(shown==='compare'&&cgr)draw();else if(shown==='compare'){location.hash='people'}else draw()}
+  else if(D.rm){autoC=false;cmp.delete(D.rm);cmp.size||cgr?draw():location.hash='people'}
   else if(D.mode){mode=D.mode;$('.people').classList.toggle('full',mode==='table');$('.filters').open=innerWidth>1240&&mode!=='table';$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===mode));list()}
   else if(D.tool){f={...F0,tool:D.tool};fresh('people')}
   else if('login' in D||(b.classList.contains('login-b')&&LOCK())){drawer(false);login()}else if(b.classList.contains('login-b'))window.lockAgain()
