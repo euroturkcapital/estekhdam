@@ -3,9 +3,12 @@ const FOLDER='', DRIVE='Google Drive';
 const STAGES=['جدید','در حال بررسی','تماس گرفته شد','مصاحبه','پیشنهاد کار','استخدام شد','رد شد'];
 const EXP=[['زیر ۱ سال',0,1],['۱ تا ۳',1,3],['۳ تا ۶',3,6],['۶ تا ۱۰',6,10],['۱۰ به بالا',10,99]];
 const AGES=[['زیر ۲۵',0,24],['۲۵ تا ۲۹',25,29],['۳۰ تا ۳۴',30,34],['۳۵ تا ۳۹',35,39],['۴۰ به بالا',40,99]];
+const SAL=[['تا ۱۵','0','15'],['۱۵ تا ۲۵','15','25'],['۲۵ تا ۳۵','25','35'],['۳۵ تا ۴۵','35','45'],['۴۵ تا ۶۰','45','60'],['۶۰ به بالا','60','']];
+// working groups: what the resume says the person has worked with
+const KIND={ai:['فقط هوش مصنوعی','بدون سابقه تدوین',['ai']],edit:['فقط محتوا و تدوین','بدون هوش مصنوعی',['film']],both:['هر دو','هوش مصنوعی و تدوین',['ai','film']],other:['بقیه','تصویرسازی، چاپ و سه‌بعدی',['graphic']]};
 const OFFICE=/^(Microsoft|Google|Notepad|Trello|ACDSee|Visual Basic|Tableau|AI |C#|C\+\+|PHP|Git|Java)/;
 const W0={work:30,exp:25,soft:20,ai:15,price:10}, WN={work:'نمونه‌کار',exp:'سابقه کار',soft:'نرم‌افزار',ai:'هوش مصنوعی',price:'حقوق کمتر'};
-const F0={q:'',gender:'',a1:'',a2:'',e1:'',e2:'',s2:'',field:[],city:'',work:'',tool:'',stage:'',star:false,sort:'score'};
+const F0={q:'',kind:'',split:'',gender:'',a1:'',a2:'',e1:'',e2:'',s1:'',s2:'',field:[],city:'',work:'',tool:'',stage:'',star:false,sort:'score'};
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)], main=$('#main');
 const fa=v=>String(v??'').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]), nf=v=>fa(v).replace('.','٫');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -18,7 +21,9 @@ let db=null, ready=false, cands=new Map(), revs=new Map(), W={...W0}, f={...F0},
 const people=()=>[...cands.values()].map(c=>{const r=revs.get(c.id)||{};return {...c,...(r.over||{}),stage:r.stage||STAGES[0],star:!!r.star,rating:r.rating||0,memo:r.memo||'',meet:r.meet||''}});
 const one=id=>{const c=cands.get(id);if(!c)return;const r=revs.get(id)||{};return {...c,...(r.over||{}),stage:r.stage||STAGES[0],star:!!r.star,rating:r.rating||0,memo:r.memo||'',meet:r.meet||''}};
 let ver=0,verAt=0,dt;const soon=()=>{clearTimeout(dt);dt=setTimeout(()=>draw())};
-const isAI=p=>p.field==='ویدیو با هوش مصنوعی'||(p.soft||[]).some(s=>/^Generative/.test(s[0]))?1:/هوش مصنوعی|Kling|ComfyUI|Midjourney|\bAI\b/i.test([p.head,p.about,p.skills,p.note].join(' '))?.6:0;
+const isAI=p=>p.field==='ویدیو با هوش مصنوعی'||(p.soft||[]).some(s=>/^Generative/.test(s[0]))?1:p.kind?(p.kind==='ai'||p.kind==='both'?.6:0):/هوش مصنوعی|Kling|ComfyUI|Midjourney|\bAI\b/i.test([p.head,p.about,p.skills,p.note].join(' '))?.6:0;
+const CUT=/تدوین|ادیت|موشن|فیلم ?‌?بردار|تولید ?(کننده)? ?محتوا|editor|motion/i;
+const kindOf=p=>{if(KIND[p.kind])return p.kind;const t=[p.head,p.skills,p.note,...(p.jobs||[]).map(j=>j.t)].join(' '),a=!!isAI(p),e=CUT.test(t)||(p.soft||[]).some(s=>s[1]>2&&/Premiere|After Eff|DaVinci|Final Cut|EDIUS/.test(s[0]));return a?e?'both':'ai':e?'edit':'other'};
 function parts(p){
   const tools=(p.soft||[]).filter(s=>!OFFICE.test(s[0])).reduce((a,s)=>a+s[1],0);
   return {work:p.rating?p.rating/5:Math.min(p.nl??(p.links||[]).length,5)/10, exp:Math.min(p.exp||0,10)/10, soft:Math.min(tools,15)/15, ai:p.ai??isAI(p), price:p.smin?Math.max(0,1-(p.smin-10)/90):.5};
@@ -41,16 +46,15 @@ function save(id,patch,label){
 }
 const kinds=u=>/instagram/.test(u)?'اینستاگرام':/drive\.google/.test(u)?'گوگل درایو':/youtu/.test(u)?'یوتیوب':/aparat|filimo/.test(u)?'آپارات':/t\.me|eitaa/.test(u)?'تلگرام':/dropbox|picofile|mega\.nz|uupload/.test(u)?'فایل':'سایت شخصی';
 const town=p=>(p.city||'').replace(/\s*\(.*/,'')||'نامشخص';
-function match(p){
-  const g=(v,a,b)=>(a===''||(v??-1)>=+a)&&(b===''||(v??999)<=+b), q=key(f.q),q2=FA[q]?key(FA[q]):q;
-  const hay=q&&key([p.name,p.field,p.head,p.note,p.skills,p.about,p.city,p.memo,(p.tags||[]).join(' '),(p.soft||[]).map(s=>s[0]).join(' '),(p.jobs||[]).map(j=>j.t+j.c).join(' ')].join(' '));
-  return (!q||hay.includes(q)||hay.includes(q2))
-   &&(!f.gender||p.gender===f.gender)&&g(p.age,f.a1,f.a2)&&g(p.exp??0,f.e1,f.e2)&&(f.s2===''||(p.smin??0)<=+f.s2)
-   &&(!f.field.length||f.field.includes(p.field))&&(!f.city||town(p)===f.city)
-   &&(!f.work||(f.work==='دیده شده'?p.rating>0:f.work==='دیده نشده'?!p.rating:(p.links||[]).some(u=>kinds(u)===f.work)))
-   &&(!f.tool||(p.soft||[]).some(s=>s[0]===f.tool))&&(!f.stage||p.stage===f.stage)&&(!f.star||p.star);
-}
-const sorts={score:['امتیاز',(a,b)=>score(b)-score(a)],exp:['بیشترین سابقه',(a,b)=>(b.exp||0)-(a.exp||0)],price:['کمترین حقوق',(a,b)=>(a.smin??999)-(b.smin??999)],young:['سن از کم به زیاد',(a,b)=>(a.age||99)-(b.age||99)],name:['نام',(a,b)=>a.name.localeCompare(b.name,'fa')]};
+const words=(p,x)=>{const q=key(x);if(!q)return true;const q2=FA[q]?key(FA[q]):q,hay=key([p.name,p.field,KIND[kindOf(p)][0],p.head,p.note,p.skills,p.about,p.city,p.memo,(p.tags||[]).join(' '),(p.soft||[]).map(s=>s[0]).join(' '),(p.jobs||[]).map(j=>j.t+j.c).join(' ')].join(' '));return hay.includes(q)||hay.includes(q2)};
+const within=(v,a,b)=>(a===''||(v??-1)>=+a)&&(b===''||(v??999)<=+b);
+// a salary range counts when it overlaps the asked one; ranges that only touch at the edge do not
+const pay=(p,a,b)=>a===''&&b===''||p.smin!=null&&(a===''||(p.smax??p.smin)>+a)&&(b===''||p.smin<+b||a===''&&p.smin===+b);
+const PASS={q:(p,f)=>words(p,f.q),kind:(p,f)=>!f.kind||kindOf(p)===f.kind,gender:(p,f)=>!f.gender||p.gender===f.gender,age:(p,f)=>within(p.age,f.a1,f.a2),exp:(p,f)=>within(p.exp??0,f.e1,f.e2),pay:(p,f)=>pay(p,f.s1,f.s2),
+  field:(p,f)=>!f.field.length||f.field.includes(p.field),city:(p,f)=>!f.city||town(p)===f.city,work:(p,f)=>!f.work||(f.work==='دیده شده'?p.rating>0:f.work==='دیده نشده'?!p.rating:(p.links||[]).some(u=>kinds(u)===f.work)),
+  tool:(p,f)=>!f.tool||(p.soft||[]).some(s=>s[0]===f.tool),stage:(p,f)=>!f.stage||p.stage===f.stage,star:(p,f)=>!f.star||p.star};
+const match=p=>{for(const k in PASS)if(!PASS[k](p,f))return false;return true};
+const sorts={score:['امتیاز',(a,b)=>score(b)-score(a)],exp:['بیشترین سابقه',(a,b)=>(b.exp||0)-(a.exp||0)],price:['کمترین حقوق',(a,b)=>(a.smin??999)-(b.smin??999)],dear:['بیشترین حقوق',(a,b)=>(b.smax||0)-(a.smax||0)],young:['سن از کم به زیاد',(a,b)=>(a.age||99)-(b.age||99)],old:['سن از زیاد به کم',(a,b)=>(b.age||0)-(a.age||0)],name:['نام',(a,b)=>a.name.localeCompare(b.name,'fa')]};
 const money=p=>p.smin?`${fa(p.smin)} تا ${fa(p.smax)}`:'نگفته';
 const exps=p=>p.exp?nf(p.exp)+' سال':'ثبت نشده';
 const median=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);const m=a.length>>1;return a.length?(a.length%2?a[m]:(a[m-1]+a[m])/2):0};
@@ -118,7 +122,7 @@ const aim=(el,to)=>{if(still||lite)return;const k=el.dataset.k;
   if(!sheets[k]?.ok){if(to!==REST)sheet(k).then(()=>{if(near?.contains(el))aim(el,to)},()=>{});return}
   if(!el.classList.contains('on')){if(to===REST)return;el.style.backgroundImage=`url(img/${k}.webp)`;el.classList.add('on')}
   const s=turn.get(el)||{f:REST};s.to=to;turn.set(el,s);tr||=requestAnimationFrame(spin)};
-const HOST='.wf button,.nav nav a,.nav nav button,.tabs a,.quick a,.slot,.fam,.pod,.card,.act,.phead,.call,.tops li,.cx,.empty,.rail button,.cath,.hit,tr[data-id]';let near=null,pe=null;
+const HOST='.kinds button,.wf button,.nav nav a,.nav nav button,.tabs a,.quick a,.slot,.fam,.pod,.card,.act,.phead,.call,.tops li,.cx,.empty,.rail button,.cath,.hit,tr[data-id]';let near=null,pe=null;
 const leave=()=>{near?.querySelectorAll('.ic').forEach(i=>aim(i,REST));near?.style.removeProperty('--rx');near?.style.removeProperty('--ry')};
 function point(){const e=pe;pe=null;const h=e.target.closest?.(HOST)||null;if(near!==h){leave();near=h}if(!h)return;const r=h.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;h.querySelectorAll('.ic').forEach(i=>aim(i,x*32));if(!still&&!lite&&h.matches('.fam,.pod')){h.style.setProperty('--ry',(x-.5)*10+'deg');h.style.setProperty('--rx',(.5-y)*10+'deg')}}
 const onPoint=e=>{if(!pe)requestAnimationFrame(point);pe=e};
@@ -133,6 +137,7 @@ function dashboard(){
   const P=people();
   main.innerHTML=`<section class="hero"><div class="wrap"><div class="txt"><h1>${fa(P.length)} متقاضی، بهترین‌ها جلوی چشم</h1><p>شاخه را انتخاب کن و روی هر نفر بزن تا نام و مشخصاتش بیاید. نفرات به ترتیب امتیاز کنار هم هستند.</p>
   <div class="row"><a class="btn sun" href="#match">پیدا کردن نفر مناسب</a><a class="btn white" href="#best">دیدن برترین‌ها</a></div></div>${crowdHTML(groups(P))}</div></section>
+  <section class="wrap sec kh"><div class="head"><h2>با چه چیزی کار کرده‌اند؟</h2></div><div class="kinds">${kindBtns(P,'data-kindgo')}</div></section>
   <section class="wrap sec"><div class="head"><h2>دسته‌بندی‌ها</h2><a class="btn" href="#people">دیدن همه ${fa(P.length)} نفر</a></div><div class="fams">${groups(P).map(fam).join('')}</div></section>
   <section class="wrap quick">${[['match','find','پیدا کردن نفر','بگو چه کاری داری'],['best','cup','برترین‌ها','رتبه‌بندی با معیار خودت'],['compare','scale','مقایسه','تا ۴ نفر کنار هم'],['team','team','تیم‌ساز','چیدن تیم با بودجه']].map(q=>`<a href="#${q[0]}">${ico(q[1])}<span><b>${q[2]}</b><small>${q[3]}</small></span></a>`).join('')}</section>
   <section class="wrap sec"><div class="head"><h2>سه امتیاز بالا</h2><a class="btn" href="#best">کل رتبه‌بندی و معیارها</a></div>${podium(alive(P))}</section>
@@ -140,46 +145,75 @@ function dashboard(){
 }
 const foot=()=>`<footer><div class="wrap"><span>پنل استخدام</span><span>امتیازها از متن رزومه و ستاره نمونه‌کارها حساب می‌شوند. سن و جنسیت در آن اثری ندارند.</span></div></footer>`;
 const cities=P=>Object.entries(P.reduce((a,p)=>(a[town(p)]=(a[town(p)]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]);
+const kico=k=>`<span class="ki">${KIND[k][2].map(ico).join('')}</span>`;
+const kindBtns=(P,attr,on)=>Object.keys(KIND).map(k=>`<button type="button" class="k-${k}" ${attr}="${k}"${on==null?'':` aria-pressed="${on===k}"`}>${kico(k)}<span><b>${KIND[k][0]}</b><small>${KIND[k][1]}</small></span><i data-n="kind:${k}">${fa(P.filter(p=>kindOf(p)===k).length)}</i></button>`).join('');
+/* the filter rows that stay in view. n is the dimension, a and b the two ends it sets */
+const ROWS={pay:[SAL,'s1','s2'],age:[AGES.map(a=>[a[0],a[1]?String(a[1]):'',a[2]===99?'':String(a[2])]),'a1','a2'],exp:[EXP.map(a=>[a[0],a[1]?String(a[1]):'',a[2]===99?'':String(+(a[2]-.1).toFixed(1))]),'e1','e2']};
+function quickBar(L){
+  const two=(a,b,t)=>`<span class="ft2"><input id="f-${a}" data-f="${a}" inputmode="numeric" placeholder="از" aria-label="${t} از" value="${F(f[a])}"><input id="f-${b}" data-f="${b}" inputmode="numeric" placeholder="تا" aria-label="${t} تا" value="${F(f[b])}"></span>`;
+  const row=(k,t,u,inp)=>`<div class="qr" role="group" aria-label="${t}"><span class="ql">${t}<small>${u}</small></span>${inp?two(ROWS[k][1],ROWS[k][2],t):''}<div class="qs">${ROWS[k][0].map((x,i)=>`<button type="button" data-band="${k}:${i}" aria-pressed="false">${x[0]}<i data-n="${k}:${i}"></i></button>`).join('')}</div></div>`;
+  return `<div class="qbar">${L?`<div class="qr"><span class="ql">قفل<small>با رمز باز می‌شود</small></span><div class="qs">${['فیلتر حقوق','فیلتر سن','زن و مرد'].map(t=>lockBtn(t)).join('')}</div></div>`
+  :`${row('pay','حقوق','میلیون تومان',1)}${row('age','سن','سال',1)}<div class="qr" role="group" aria-label="جنسیت"><span class="ql">جنسیت</span><div class="qs">${['زن','مرد'].map(v=>`<button type="button" data-set="gender" data-v="${v}" aria-pressed="false">${v}<i data-n="gender:${v}"></i></button>`).join('')}<button type="button" data-splitby="gender" aria-pressed="false">زن و مرد جدا از هم</button></div></div>`}${row('exp','سابقه','سال')}</div>`;
+}
+// every number and pressed state on the page follows f; the counts of a row ignore that row's own choice
+function paintF(P){
+  const by={},base=P.filter(p=>PASS.q(p,f)),set=k=>by[k]??=base.filter(p=>Object.keys(PASS).every(x=>x==='q'||x===k||PASS[x](p,f)));
+  for(const el of $$('[data-n]',main)){const [k,v]=el.dataset.n.split(':'),R=ROWS[k];if(!R){const n=set(k).filter(p=>!v||(k==='kind'?kindOf(p):p[k])===v).length;el.textContent=fa(n);el.parentNode.closest('button').classList.toggle('nil',!n);continue}
+    const g={...f,[R[1]]:R[0][v][1],[R[2]]:R[0][v][2]},n=set(k).filter(p=>PASS[k](p,g)).length;el.textContent=fa(n);el.parentNode.classList.toggle('nil',!n)}
+  const on=(q,t)=>$$(q,main).forEach(b=>b.setAttribute('aria-pressed',t(b.dataset)));
+  on('[data-kind]',D=>f.kind===D.kind);on('[data-set]',D=>f[D.set]===D.v);on('[data-splitby]',D=>f.split===D.splitby);on('[data-cat]',D=>f.field.length?f.field.includes(D.cat):!D.cat);
+  on('[data-band]',D=>{const [k,i]=D.band.split(':'),R=ROWS[k];return f[R[1]]===R[0][i][1]&&f[R[2]]===R[0][i][2]});
+  for(const el of $$('[data-f]',main))if(el!==document.activeElement){const v=fa(f[el.dataset.f]);if(el.tagName==='SELECT')el.value=f[el.dataset.f];else if(el.value!==v)el.value=el.type==='search'?f.q:v}
+  const span=(k,t)=>{const R=ROWS[k],a=f[R[1]],b=f[R[2]];if(a===''&&b==='')return;const i=R[0].find(x=>x[1]===a&&x[2]===b);return [k,t+' '+(i?i[0]:[a!==''&&'از '+nf(a),b!==''&&'تا '+nf(b)].filter(Boolean).join(' '))]};
+  const A=[f.kind&&['kind',KIND[f.kind][0]],...f.field.map(x=>['field:'+x,x]),span('pay','حقوق'),span('age','سن'),f.gender&&['gender',f.gender],span('exp','سابقه'),f.tool&&['tool',short(f.tool)],f.city&&['city',f.city],f.work&&['work','نمونه‌کار: '+f.work],f.stage&&['stage',f.stage],f.star&&['star','فقط منتخب‌ها'],f.q&&['q','جستجو: '+f.q]].filter(Boolean);
+  $('#act').innerHTML=A.length?A.map(([k,t])=>`<button type="button" data-un="${esc(k)}" aria-label="برداشتن ${esc(t)}">${esc(t)}<b aria-hidden="true">×</b></button>`).join('')+`<button type="button" class="all" data-clear>پاک کردن همه</button>`:'';
+  const st=$('#onlystar');st?.setAttribute('aria-pressed',f.star);
+}
 const chip=(n,v,cur)=>`<button type="button" data-set="${n}" data-v="${esc(v)}" ${n==='field'?paint(v):''} aria-pressed="${Array.isArray(cur)?cur.includes(v):cur===v}">${esc(v||'همه')}</button>`;
 let mode='cards';
 function peopleView(){
-  const P=people(), L=LOCK(), tools=[...new Set(P.flatMap(p=>(p.soft||[]).map(s=>s[0])))].sort(), works=[...new Set(P.flatMap(p=>(p.links||[]).map(kinds)))];
+  const L=LOCK();if(L)f={...f,gender:'',a1:'',a2:'',s1:'',s2:'',work:'',stage:'',split:f.split==='gender'?'':f.split,sort:['score','exp'].includes(f.sort)?f.sort:'score'};
+  const P=people(), tools=[...new Set(P.flatMap(p=>(p.soft||[]).map(s=>s[0])))].sort(), works=[...new Set(P.flatMap(p=>(p.links||[]).map(kinds)))];
   const inp=(k,l)=>`<label for="f-${k}">${l}<input id="f-${k}" data-f="${k}" inputmode="numeric" value="${F(f[k])}"></label>`;
-  main.innerHTML=`<div class="wrap railw"><div class="rail" role="group" aria-label="دسته‌بندی"><button type="button" data-cat="">${ico('folk')}<span>همه<b>${fa(P.length)}</b></span></button>${groups(P).map(([n,G])=>`<button type="button" data-cat="${esc(n)}" ${paint(n)}>${pic(n)}<span>${esc(n)}<b>${fa(G.length)}</b></span></button>`).join('')}</div><div id="cath"></div></div><div class="wrap people${mode==='table'?' full':''}"><details class="filters"${innerWidth>1240&&mode!=='table'?' open':''}><summary>فیلترها</summary>
+  main.innerHTML=`<div class="wrap railw"><div class="kinds" role="group" aria-label="گروه کاری">${kindBtns(P,'data-kind',f.kind)}</div><div class="rail" role="group" aria-label="دسته‌بندی"><button type="button" data-cat="">${ico('folk')}<span>همه<b data-n="field:">${fa(P.length)}</b></span></button>${groups(P).map(([n,G])=>`<button type="button" data-cat="${esc(n)}" ${paint(n)}>${pic(n)}<span>${esc(n)}<b data-n="field:${esc(n)}">${fa(G.length)}</b></span></button>`).join('')}</div>${quickBar(L)}<div id="cath"></div></div><div class="wrap people${mode==='table'?' full':''}"><details class="filters"${innerWidth>1240&&mode!=='table'?' open':''}><summary>جستجو، نرم‌افزار، شهر و فیلترهای بیشتر</summary>
   <fieldset><legend>جستجو</legend><input id="f-q" data-f="q" type="search" placeholder="${L?'مهارت، نرم‌افزار، شاخه…':'نام، مهارت، شرکت…'}" aria-label="جستجو" value="${esc(f.q)}"></fieldset>
-  ${L?'':`<fieldset><legend>جنسیت</legend><div class="chips">${['','زن','مرد'].map(v=>chip('gender',v,f.gender)).join('')}</div></fieldset>
-  <fieldset><legend>رنج سنی</legend><div class="two">${inp('a1','از')}${inp('a2','تا')}</div></fieldset>`}
   <fieldset><legend>سابقه کار (سال)</legend><div class="two">${inp('e1','از')}${inp('e2','تا')}</div></fieldset>
   <fieldset><legend>نرم‌افزار</legend><select id="f-tool" data-f="tool" aria-label="نرم‌افزار">${opts(tools,f.tool,'همه')}</select></fieldset>
   <fieldset><legend>شهر</legend><select id="f-city" data-f="city" aria-label="شهر">${opts(cities(P).map(c=>c[0]),f.city,'همه شهرها')}</select></fieldset>
-  ${L?`<fieldset><legend>فیلترهای بیشتر</legend>${lockBtn('جنسیت، سن، حقوق و نمونه‌کار')}</fieldset>`:`<fieldset><legend>نمونه‌کار</legend><select id="f-work" data-f="work" aria-label="نمونه‌کار">${opts(['دیده نشده','دیده شده',...works],f.work,'همه')}</select></fieldset>
-  <fieldset><legend>حقوق تا (میلیون تومان)</legend><input id="f-s2" data-f="s2" aria-label="سقف حقوق" inputmode="numeric" placeholder="مثلاً ۴۵" value="${F(f.s2)}"></fieldset>
+  ${L?'':`<fieldset><legend>نمونه‌کار</legend><select id="f-work" data-f="work" aria-label="نمونه‌کار">${opts(['دیده نشده','دیده شده',...works],f.work,'همه')}</select></fieldset>
   <fieldset><legend>مرحله</legend><select id="f-stage" data-f="stage" aria-label="مرحله">${opts(STAGES,f.stage,'همه مراحل')}</select></fieldset>`}
   <fieldset><div class="chips">${L?'':`<button type="button" id="onlystar" aria-pressed="${f.star}">فقط منتخب‌ها</button>`}<button type="button" data-clear>پاک کردن فیلترها</button></div></fieldset></details>
-  <div><div class="tools"><h1 id="count"></h1><button type="button" data-back>برگشت</button><div class="seg" role="group" aria-label="نوع نمایش"><button type="button" data-mode="cards" aria-pressed="${mode==='cards'}">کارت</button><button type="button" data-mode="table" aria-pressed="${mode==='table'}">جدول</button></div><select id="f-sort" data-f="sort" aria-label="ترتیب">${Object.entries(sorts).filter(([k])=>!L||k==='score'||k==='exp').map(([k,v])=>`<option value="${k}"${k===f.sort?' selected':''}>${v[0]}</option>`).join('')}</select><button type="button" id="csv" hidden>خروجی اکسل</button></div><div id="list"></div></div></div>`;
+  <div><div class="tools"><h1 id="count"></h1><button type="button" data-back>برگشت</button><div class="seg" role="group" aria-label="نوع نمایش"><button type="button" data-mode="cards" aria-pressed="${mode==='cards'}">کارت</button><button type="button" data-mode="table" aria-pressed="${mode==='table'}">جدول</button></div><select id="f-sort" data-f="sort" aria-label="ترتیب">${Object.entries(sorts).filter(([k])=>!L||k==='score'||k==='exp').map(([k,v])=>`<option value="${k}"${k===f.sort?' selected':''}>${v[0]}</option>`).join('')}</select><select id="f-split" data-f="split" aria-label="جدا کردن فهرست">${[['','همه با هم'],['kind','جدا به گروه کاری'],['field','جدا به شاخه'],...(L?[]:[['gender','زن و مرد جدا']])].map(([k,t])=>`<option value="${k}"${k===f.split?' selected':''}>${t}</option>`).join('')}</select><button type="button" id="csv" hidden>خروجی اکسل</button></div><div id="act"></div><div id="list"></div></div></div>`;
   catHead();list();if(dl&&!L)$('#csv').hidden=false;
 }
 function catHead(){
-  const one1=f.field.length===1?f.field[0]:'';$$('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',f.field.length?f.field.includes(b.dataset.cat):!b.dataset.cat));
+  const one1=f.field.length===1?f.field[0]:'';
   const L=people().filter(p=>p.field===one1),ai=L.filter(p=>p.ai??isAI(p)).length,ex=L.filter(p=>p.exp>=5).length;
   $('#cath').innerHTML=one1&&L.length?`<div class="cath" ${paint(one1)}>${pic(one1)}<div class="ct"><h1>${esc(one1)}</h1><p>${ABOUT[one1]||''}</p><div class="row"><button type="button" data-ctop>سه نفر اول را مقایسه کن</button><a class="btn" href="#interview" data-ask="${esc(one1)}">سؤال‌های مصاحبه</a>${window.HOSTED?'<button type="button" data-link>کپی لینک این دسته</button>':''}</div></div>
   <div class="cn"><div><b>${fa(L.length)}</b><span>نفر</span></div><div><b>${nf(median(L.map(p=>p.exp)))}</b><span>سال، میانه سابقه</span></div><div><b>${fa(ex)}</b><span>نفر با ۵ سال یا بیشتر</span></div><div><b>${fa(ai)}</b><span>نفر آشنا به هوش مصنوعی</span></div></div>
   <div class="cu"><span>نرم‌افزارهای رایج:</span>${topTools(L,6).map(t=>`<button type="button" data-addtool="${esc(t)}" aria-pressed="${f.tool===t}"><bdi>${esc(short(t))}</bdi></button>`).join('')}</div></div>`:'';
 }
 let batch=0;
-const fill=(box,L)=>{const id=++batch,n=scrollY>300||(pos.people||0)>300&&shown!=='people'?L.length:12;box.innerHTML=`<div class="cards">${L.slice(0,n).map(card).join('')}</div>`;const g=box.firstChild;let i=n;const more=()=>{if(id!==batch||!g.isConnected||i>=L.length)return;g.insertAdjacentHTML('beforeend',L.slice(i,i+=8).map(card).join(''));setTimeout(more,24)};setTimeout(more,60)};
+// the list cut into parts, each under its own heading
+const headOf=x=>`<h2 class="cut">${esc(x.cut)}<b>${fa(x.n)} نفر</b></h2>`, item=x=>x.cut?headOf(x):card(x);
+function cutUp(L){
+  if(!f.split)return L;const g=f.split==='kind'?p=>KIND[kindOf(p)][0]:p=>p[f.split]||'نامشخص',ord=f.split==='kind'?Object.values(KIND).map(k=>k[0]):f.split==='gender'?['زن','مرد','نامشخص']:FIELDS;
+  return ord.flatMap(o=>{const G=L.filter(p=>g(p)===o);return G.length?[{cut:o,n:G.length},...G]:[]});
+}
+const fill=(box,L)=>{const id=++batch,n=scrollY>300||(pos.people||0)>300&&shown!=='people'?L.length:12;box.innerHTML=`<div class="cards">${L.slice(0,n).map(item).join('')}</div>`;const g=box.firstChild;let i=n;const more=()=>{if(id!==batch||!g.isConnected||i>=L.length)return;g.insertAdjacentHTML('beforeend',L.slice(i,i+=8).map(item).join(''));setTimeout(more,24)};setTimeout(more,60)};
 const cmpBox=p=>`<label class="cmpl"><input type="checkbox" data-cmp="${esc(p.id)}"${inC(p.id)?' checked':''}>مقایسه</label>`;
+const kd=p=>`<span class="kd k-${kindOf(p)}">${KIND[kindOf(p)][0]}</span>`;
 const card=p=>{const K=LOCK();return `<article class="card${p.star?' star':''}" ${paint(p.field)}><button type="button" class="open" data-open="${esc(p.id)}">
   <div class="cap">${pic(p.field)}<div><b>${esc(p.name)}</b><span>${esc(p.field)}${p.auto?' (حدس خودکار)':''}</span></div>${ring(score(p))}</div>
-  <div class="in"><div class="facts"><div><b>${p.exp?nf(p.exp)+' سال':'–'}</b><span>سابقه</span></div>${K?`<div><b>${esc(p.city||'–')}</b><span>شهر</span></div>`:`<div><b>${money(p)}</b><span>م تومان</span></div>`}<div><b>${p.rating?fa(p.rating)+' از ۵':fa(nlinks(p))}</b><span>${p.rating?'ستاره':'نمونه‌کار'}</span></div></div>
+  <div class="in"><div class="facts"><div><b>${p.exp?nf(p.exp)+' سال':'–'}</b><span>سابقه</span></div>${K?`<div><b>${esc(p.city||'–')}</b><span>شهر</span></div>`:`<div><b>${money(p)}</b><span>م تومان</span></div>`}<div><b>${p.rating?fa(p.rating)+' از ۵':fa(nlinks(p))}</b><span>${p.rating?'ستاره':'نمونه‌کار'}</span></div></div>${kd(p)}
   ${K?'':`<p class="sm who2">${F(age(p))}</p><p class="sm">${F(p.note||p.head)}</p>`}${softs(p,4)}</div></button>
   ${K?`<div class="foot">${lockBtn('نام و تماس')}${starBtn(p)}${cmpBox(p)}</div>`:`<div class="links pad">${p.mobile?`<button type="button" class="sm2" data-copy="${esc(p.mobile)}"><bdi class="ltr">${esc(p.mobile)}</bdi></button><a class="btn sm2" target="_blank" rel="noopener" href="${esc(wa(p))}">واتساپ</a>`:''}${folio(p,2)}</div><div class="foot">${stageSel(p)}${starBtn(p)}${cmpBox(p)}</div>`}</article>`};
 function list(){
-  const L=people().filter(match).sort((sorts[f.sort]||sorts.score)[1]), K=LOCK();
-  $('#count').textContent=fa(L.length)+' نفر';
+  const P=people(), L0=P.filter(match).sort((sorts[f.sort]||sorts.score)[1]), L=cutUp(L0), K=LOCK();paintF(P);
+  $('#count').textContent=fa(L0.length)+' نفر';
   if(L.length&&mode!=='table')return fill($('#list'),L);batch++;
   $('#list').innerHTML=!L.length?`<div class="empty">${ico('find')}<h3>کسی با این فیلترها پیدا نشد</h3><button type="button" class="sun" data-clear>پاک کردن فیلترها</button></div>`
-  :mode==='table'?`<div class="scroll tbl"><table><thead><tr>${['متقاضی','امتیاز','سابقه',...(K?[]:['جنسیت و سن','حقوق (م تومان)','موبایل']),'شهر','نرم‌افزارهای اصلی','نمونه‌کار',''].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${L.map(p=>`<tr data-id="${esc(p.id)}"><td><button type="button" class="open who" data-open="${esc(p.id)}"><span class="badge" ${paint(p.field)}>${pic(p.field)}</span><span><b>${esc(p.name)}</b><span class="dim sm">${esc(p.field)}</span></span></button></td><td><b class="big2">${fa(score(p))}</b></td><td><b>${exps(p)}</b></td>${K?'':`<td>${F([p.gender,p.age].filter(Boolean).join('، '))}</td><td><b>${money(p)}</b></td><td class="ltr">${esc(p.mobile||'–')}</td>`}<td>${esc(p.city||'–')}</td><td>${softs(p,3)}</td><td>${p.rating?fa(p.rating)+' ستاره':fa(nlinks(p))+' لینک'}</td><td>${cmpBox(p)}</td></tr>`).join('')}</tbody></table></div>`:'';
+  :mode==='table'?`<div class="scroll tbl"><table><thead><tr>${['متقاضی','امتیاز','سابقه',...(K?[]:['جنسیت و سن','حقوق (م تومان)','موبایل']),'شهر','نرم‌افزارهای اصلی','نمونه‌کار',''].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${L.map(p=>p.cut?`<tr class="cutr"><td colspan="12">${headOf(p)}</td></tr>`:`<tr data-id="${esc(p.id)}"><td><button type="button" class="open who" data-open="${esc(p.id)}"><span class="badge" ${paint(p.field)}>${pic(p.field)}</span><span><b>${esc(p.name)}</b><span class="dim sm">${esc(p.field)}، ${KIND[kindOf(p)][0]}</span></span></button></td><td><b class="big2">${fa(score(p))}</b></td><td><b>${exps(p)}</b></td>${K?'':`<td>${F([p.gender,p.age].filter(Boolean).join('، '))}</td><td><b>${money(p)}</b></td><td class="ltr">${esc(p.mobile||'–')}</td>`}<td>${esc(p.city||'–')}</td><td>${softs(p,3)}</td><td>${p.rating?fa(p.rating)+' ستاره':fa(nlinks(p))+' لینک'}</td><td>${cmpBox(p)}</td></tr>`).join('')}</tbody></table></div>`:'';
 }
 let topField='';
 function topView(){
@@ -217,7 +251,7 @@ function compareView(){
   ${L.map((p,i)=>`<div class="cx" ${paint(p.field)}><button type="button" class="rm" data-rm="${esc(p.id)}" aria-label="حذف ${esc(p.name)}">×</button>${pic(p.field)}<button type="button" class="open" data-open="${esc(p.id)}"><b>${esc(p.name)}</b><span>${esc(p.field)}</span></button><p class="win">${wins[i].length?'جلوتر در: '+wins[i].join('، '):'در هیچ معیاری اول نیست'}</p></div>`).join('')}
   ${M.map(([t,g,fmt,cap,low])=>{const mx=cap||Math.max(1,...L.map(g)),b=best(g,low);return row(t+(low?' (کمتر بهتر)':''),L.map(p=>{const v=g(p),w=b!=null&&v===b;return cell(p,`<div class="cv"><b>${fmt(v,p)}</b>${w?'<span class="bst">بهترین</span>':''}</div><span class="meter" ${paint(p.field)}><i style="width:${v/mx*100}%"></i></span>`,w?'w':'')}))}).join('')}
   ${row('نرم‌افزارها',L.map(p=>cell(p,`<ul class="mx">${U.map(u=>{const s=(p.soft||[]).find(x=>x[0]===u);return `<li class="${s?'':'no'}"><bdi>${esc(short(u))}</bdi>${dots(s?s[1]:0)}</li>`}).join('')}</ul>`)))}
-  ${row('مشخصات',L.map(p=>cell(p,`<p>${F(K?p.city||'–':age(p))}</p>${K?`<div class="tags">${(p.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>${lockBtn('نام، سن و تماس')}`:`<p class="dim sm">${F(p.note||p.head)}</p>`}`)))}
+  ${row('مشخصات',L.map(p=>cell(p,`${kd(p)}<p>${F(K?p.city||'–':age(p))}</p>${K?`<div class="tags">${(p.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>${lockBtn('نام، سن و تماس')}`:`<p class="dim sm">${F(p.note||p.head)}</p>`}`)))}
   ${K?'':row('سابقه کار',L.map(p=>cell(p,(p.jobs||[]).slice(0,3).map(j=>`<p class="sm"><b>${F(j.t)}</b><br>${F(j.c)}<br><span class="dim">${F(j.d)}</span></p>`).join('')||'<p class="dim sm">ثبت نشده</p>')))+row('نمونه‌کار و تماس',L.map(p=>cell(p,`<div class="links">${folio(p,6)}</div><div class="links">${p.mobile?`<button type="button" class="sm2" data-copy="${esc(p.mobile)}"><bdi class="ltr">${esc(p.mobile)}</bdi></button><a class="btn sm2" target="_blank" rel="noopener" href="${esc(wa(p))}">واتساپ</a>`:''}</div>${p.memo?`<p class="sm">${esc(p.memo)}</p>`:''}${starBtn(p)}`)))}</div></div>`}</div>${foot()}`;
 }
 
@@ -230,6 +264,7 @@ function statsView(){
   const facts=[[P.length,'متقاضی'],[median(P.map(p=>p.exp)),'سال، میانه سابقه'],[P.filter(p=>p.ai??isAI(p)).length,'نفر با تجربه هوش مصنوعی'],[P.filter(p=>nlinks(p)).length,'نفر با لینک نمونه‌کار'],...(K?[]:[[median(P.filter(p=>p.smin).map(p=>p.smin)),'میلیون تومان، میانه کف حقوق']])];
   main.innerHTML=`<div class="wrap sec"><div class="title">${ico('bars')}<div><h1>آمار متقاضی‌ها</h1><p class="dim">روی هر ستون یا نوار بزن تا همان نفرات باز شوند.</p></div></div>
   <div class="nums">${facts.map(([v,l])=>`<div><b>${nf(v)}</b><span>${l}</span></div>`).join('')}</div>
+  <section class="kst"><h2>گروه‌های کاری کنار هم</h2><div class="scroll"><table><thead><tr>${['گروه','نفر','میانه سابقه',...(K?[]:['زن','مرد','میانه سن','میانه کف حقوق (م تومان)'])].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${Object.keys(KIND).map(k=>{const G=P.filter(p=>kindOf(p)===k),c=g=>fa(G.filter(p=>p.gender===g).length);return `<tr><td><button type="button" class="kd k-${k}" data-kindgo="${k}">${KIND[k][0]}</button></td><td><b>${fa(G.length)}</b></td><td>${nf(median(G.map(p=>p.exp)))} سال</td>${K?'':`<td>${c('زن')}</td><td>${c('مرد')}</td><td>${nf(median(G.map(p=>p.age)))}</td><td>${nf(median(G.map(p=>p.smin)))}</td>`}</tr>`}).join('')}</tbody></table></div></section>
   <div class="cols"><section><h2>نفرات هر شاخه</h2>${hb(by(L=>L.length),'data-field')}</section><section><h2>میانه سابقه هر شاخه</h2>${hb(by(L=>median(L.map(p=>p.exp))),'data-field',v=>nf(v))}</section>
   <section><h2>سابقه کار (سال)</h2>${colm(EXP.map((a,i)=>[a[0].replace(' سال',''),P.filter(p=>(p.exp||0)>=a[1]&&(p.exp||0)<a[2]).length,i]),'data-exp')}</section><section><h2>نرم‌افزارهای پرتکرار</h2>${hb(tl,'data-tool')}</section>
   <section><h2>شهر</h2>${hb(cities(P).slice(0,6),'data-city')}</section>
@@ -431,7 +466,7 @@ function profile(id){
   const dl=(R)=>`<dl>${R.filter(x=>x[1]).map(([k,v])=>`<div><dt>${k}</dt><dd>${nf(esc(v))}</dd></div>`).join('')}</dl>`, K=LOCK();
   d.innerHTML=`<div class="phead" ${paint(p.field)}>${pic(p.field)}<div class="pt"><h2>${esc(p.name)}</h2><p>${F(p.head||p.field)}</p><div class="row">${K?lockBtn('باز کردن نام و تماس','btn')+starBtn(p):`${p.src?`<a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${encodeURIComponent(p.file||p.id)}/view">رزومه اصلی (PDF)</a>`:''}${starBtn(p)}`}<label class="btn cmpl"><input type="checkbox" data-cmp="${esc(p.id)}"${inC(p.id)?' checked':''}>مقایسه</label><button type="button" class="btn" data-join="${esc(p.id)}">${team()?.slots.some(s=>s.id===p.id)?'در تیم هست':'اضافه به تیم'}</button>${window.HOSTED?`<button type="button" class="btn" data-sharep="${esc(p.id)}">کپی لینک</button><button type="button" class="btn" data-print>چاپ یا PDF</button>`:''}</div></div>${ring(score(p))}<button type="button" class="x" data-close aria-label="بستن">×</button></div>
   <div class="pn"><button type="button" data-step="-1">نفر قبلی</button><span class="dim sm">${around(id)}</span><button type="button" data-step="1">نفر بعدی</button></div>
-  <div class="glance">${[['سابقه',exps(p)],...(K?[]:[['حقوق (م تومان)',money(p)],['سن و جنسیت',[p.age&&p.age+' سال',p.gender].filter(Boolean).join('، ')]]),['شهر',p.city||'–'],['نمونه‌کار',p.rating?p.rating+' از 5':nlinks(p)+' لینک']].map(([k,v])=>`<div><b>${nf(esc(v))}</b><span>${k}</span></div>`).join('')}</div>
+  <div class="glance">${[['سابقه',exps(p)],...(K?[]:[['حقوق (م تومان)',money(p)],['سن و جنسیت',[p.age&&p.age+' سال',p.gender].filter(Boolean).join('، ')]]),['گروه کاری',KIND[kindOf(p)][0]],['شهر',p.city||'–'],['نمونه‌کار',p.rating?p.rating+' از 5':nlinks(p)+' لینک']].map(([k,v])=>`<div><b>${nf(esc(v))}</b><span>${k}</span></div>`).join('')}</div>
   <div class="pbody"><div class="pc">${K?`<section class="lockbox">${ico('lock')}<h3>اطلاعات شخصی قفل است</h3><p>نام، شماره، ایمیل، سن، حقوق، لینک نمونه‌کار و رزومه با رمز باز می‌شوند.</p>${lockBtn('ورود با رمز','btn')}</section>`:`<section><h3>تماس</h3><p class="phone ltr">${esc(p.mobile||'–')}</p><p class="ltr mail">${esc(p.email||'ایمیل ندارد')}</p>
   <div class="links">${p.mobile?`<a class="btn sun" target="_blank" rel="noopener" href="${esc(wa(p))}">واتساپ با متن آماده</a><button type="button" data-copy="${esc(p.mobile)}">کپی شماره</button>`:''}${p.email?`<button type="button" data-copy="${esc(p.email)}">کپی ایمیل</button>`:''}</div><p class="sm dim" style="margin-top:14px">متن آماده برای کپی:</p><div class="links">${MSG.map(m=>`<button type="button" class="sm2" data-copy="${esc(m[1](p))}">${m[0]}</button>`).join('')}</div></section>
   <section><h3>نمونه‌کار</h3>${folio(p)?`<div class="links">${folio(p)}</div>`:'<p class="dim">لینکی نگذاشته.</p>'}
@@ -444,7 +479,7 @@ function profile(id){
   ${sec('سابقه کار',(p.jobs||[]).length?`<ul class="jobs">${p.jobs.map(j=>`<li><b>${F(j.t)}</b><br>${F(j.c)}<br><span class="dim sm">${F(j.d)}${j.l?'، '+F(j.l):''}</span>${j.x?`<p class="sm">${F(j.x)}</p>`:''}</li>`).join('')}</ul>`:'')}
   ${sec('درباره',p.about&&`<p>${F(p.about)}</p>`)}${sec('مهارت‌ها',p.skills&&`<p>${F(p.skills)}</p>`)}${sec('زبان',(p.langs||[]).map(l=>`${esc(l[0])} ${fa(l[1])}٪`).join('، '))}
   ${sec('تحصیلات',(p.edu||[]).map(F).join('<br>'))}${sec('دوره‌ها',(p.courses||[]).map(F).join('<br>'))}${sec('افتخارات',(p.awards||[]).map(F).join('<br>'))}
-  ${K?'':`<section><details><summary>اصلاح اطلاعات</summary><form id="edit" class="two" style="margin-top:12px"><label for="e-field">شاخه کاری<select id="e-field" name="field">${opts(FIELDS,p.field)}</select></label><label for="e-gender">جنسیت<select id="e-gender" name="gender">${opts(['زن','مرد'],p.gender,'نامشخص')}</select></label>
+  ${K?'':`<section><details><summary>اصلاح اطلاعات</summary><form id="edit" class="two" style="margin-top:12px"><label for="e-field">شاخه کاری<select id="e-field" name="field">${opts(FIELDS,p.field)}</select></label><label for="e-kind">گروه کاری<select id="e-kind" name="kind">${Object.keys(KIND).map(k=>`<option value="${k}"${k===kindOf(p)?' selected':''}>${KIND[k][0]}</option>`).join('')}</select></label><label for="e-gender">جنسیت<select id="e-gender" name="gender">${opts(['زن','مرد'],p.gender,'نامشخص')}</select></label>
   ${[['age','سن'],['exp','سابقه (سال)'],['smin','حقوق از'],['smax','حقوق تا'],['city','شهر'],['mobile','موبایل']].map(([k,l])=>`<label for="e-${k}">${l}<input id="e-${k}" name="${k}" value="${esc(k==='mobile'?p[k]:fa(p[k]))}"></label>`).join('')}<button class="primary sun">ذخیره</button></form></details></section>`}</div></div>`;
   layer(d);if(!T.hidden)d.append(T);d.scrollTop=keep;
 }
@@ -491,12 +526,17 @@ document.addEventListener('click',async e=>{
   else if(D.gen){f={...F0,gender:D.gen};fresh('people')}
   else if(D.exp){const a=EXP[D.exp];f={...F0,e1:a[1]||'',e2:a[2]===99?'':a[2]-.1};fresh('people')}
   else if(D.city){f={...F0,city:D.city};fresh('people')}
-  else if(D.set){if(D.set==='field')f.field=f.field.includes(D.v)?f.field.filter(x=>x!==D.v):[...f.field,D.v];else f[D.set]=D.v;$$(`[data-set="${D.set}"]`).forEach(x=>x.setAttribute('aria-pressed',D.set==='field'?f.field.includes(x.dataset.v):f[D.set]===x.dataset.v));list()}
-  else if('clear' in D){f={...F0,sort:f.sort};peopleView()}
+  else if(D.kindgo){f={...F0,kind:D.kindgo};last.dashboard=D.kindgo;fresh('people')}
+  else if(D.kind){f.kind=f.kind===D.kind?'':D.kind;list()}
+  else if(D.splitby){f.split=f.split===D.splitby?'':D.splitby;list()}
+  else if(D.band){const [k,i]=D.band.split(':'),R=ROWS[k],x=R[0][i],on=f[R[1]]===x[1]&&f[R[2]]===x[2];f[R[1]]=on?'':x[1];f[R[2]]=on?'':x[2];list()}
+  else if(D.un){const [k,v]=D.un.split(':');if(k==='field')f.field=f.field.filter(x=>x!==v);else for(const x of ROWS[k]?ROWS[k].slice(1):[k])f[x]=F0[x];catHead();list()}
+  else if(D.set){f[D.set]=f[D.set]===D.v?'':D.v;list()}
+  else if('clear' in D){f={...F0,sort:f.sort,split:f.split};const y=scrollY;peopleView();scrollTo(0,Math.min(y,$('.railw').offsetTop+$('.railw').offsetHeight))}
   else if('cat' in D){f.field=D.cat?[D.cat]:[];last.dashboard=D.cat;const y=scrollY;catHead();list();scrollTo(0,Math.min(y,$('.railw').offsetTop+$('.railw').offsetHeight))}
   else if(D.addtool){f.tool=f.tool===D.addtool?'':D.addtool;$('#f-tool').value=f.tool;catHead();list()}
   else if('ctop' in D){autoC=false;cmp=new Set(alive(people()).filter(p=>p.field===f.field[0]).slice(0,3).map(p=>p.id));ver++;fresh('compare')}
-  else if('link' in D){const q=new URLSearchParams();for(const [k,v] of [['field',f.field.join('|')],['tool',f.tool],['city',f.city],['from',f.e1],['to',f.e2],['q',f.q]])if(v)q.set(k,v);copy(location.href.split('#')[0]+'#people?'+q,'لینک کپی شد')}
+  else if('link' in D){const q=new URLSearchParams();for(const [k,v] of [['kind',f.kind],['field',f.field.join('|')],['tool',f.tool],['city',f.city],['from',f.e1],['to',f.e2],['q',f.q]])if(v)q.set(k,v);copy(location.href.split('#')[0]+'#people?'+q,'لینک کپی شد')}
   else if(D.sharep){const p=one(D.sharep);copy(location.href.split('#')[0]+'#people?id='+(p.pid||p.id),'لینک این نفر کپی شد. بدون رمز فقط مشخصات کاری دیده می‌شود.')}
   else if('print' in D)window.print()
   else if('lite' in D){setLite(!lite);mem('panel-lite',lite?'1':'0');liteBtn();toast(lite?'حالت سبک روشن شد':'حالت سبک خاموش شد')}
@@ -514,7 +554,7 @@ document.addEventListener('click',async e=>{
   else if(b.id==='sync')sync();
 });
 let ft;main.addEventListener('input',e=>{const D=e.target.dataset;
-  if(D.f){f[D.f]=['a1','a2','e1','e2','s2'].includes(D.f)?digits(e.target.value):e.target.value;clearTimeout(ft);ft=setTimeout(list,e.target.type==='search'||e.target.inputMode==='numeric'?130:0);if(D.f==='tool')catHead()}
+  if(D.f){f[D.f]=['a1','a2','e1','e2','s1','s2'].includes(D.f)?digits(e.target.value):e.target.value;clearTimeout(ft);ft=setTimeout(list,e.target.type==='search'||e.target.inputMode==='numeric'?130:0);if(D.f==='tool')catHead()}
   else if(needInput(e.target)){}
   else if(D.w){W[D.w]=+e.target.value;$('#wv-'+D.w).textContent=fa(W[D.w]);tops()}
   else if(e.target.id==='addcmp'&&e.target.value){autoC=false;cmp.add(e.target.value);e.target.blur();draw()}
@@ -544,7 +584,7 @@ main.addEventListener('change',e=>{if(e.target.id==='restore'&&e.target.files[0]
 /* links that carry a filter or one person */
 let linkId=null;
 function readLink(){const [v,q]=location.hash.slice(1).split('?');if(!q)return;const u=new URLSearchParams(q),g=k=>u.get(k)||'';
-  if(v==='people'){f={...F0,field:g('field').split('|').filter(x=>LOOK[x]),tool:g('tool'),city:g('city'),e1:digits(g('from')),e2:digits(g('to')),q:g('q')};linkId=g('id');pos.people=0;relock=true}
+  if(v==='people'){f={...F0,kind:KIND[g('kind')]?g('kind'):'',field:g('field').split('|').filter(x=>LOOK[x]),tool:g('tool'),city:g('city'),e1:digits(g('from')),e2:digits(g('to')),q:g('q')};linkId=g('id');pos.people=0;relock=true}
   history.replaceState(history.state,'','#'+(VIEWS[v]?v:'dashboard'))}
 const openLink=()=>{if(!linkId||!ready)return;const p=people().find(p=>p.id===linkId||p.pid===linkId);linkId=null;if(p)profile(p.id)};
 /* welcome page: a still picture that leans toward the pointer */
@@ -559,7 +599,7 @@ const liteBtn=()=>{const b=$('#lite');b.setAttribute('aria-pressed',lite);b.text
 let dl=null;
 async function csv(){
   const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
-  const rows=[['نام','شاخه','جنسیت','سن','سابقه','حقوق از','حقوق تا','شهر','امتیاز','ستاره نمونه‌کار','منتخب','مرحله','موبایل','ایمیل','یادداشت','رزومه'],...people().filter(match).sort(sorts[f.sort][1]).map(p=>[p.name,p.field,p.gender,p.age,p.exp,p.smin,p.smax,p.city,score(p),p.rating||'',p.star?'بله':'',p.stage,p.mobile,p.email,p.memo,'https://drive.google.com/file/d/'+(p.file||p.id)+'/view'])];
+  const rows=[['نام','شاخه','گروه کاری','جنسیت','سن','سابقه','حقوق از','حقوق تا','شهر','امتیاز','ستاره نمونه‌کار','منتخب','مرحله','موبایل','ایمیل','یادداشت','رزومه'],...people().filter(match).sort(sorts[f.sort][1]).map(p=>[p.name,p.field,KIND[kindOf(p)][0],p.gender,p.age,p.exp,p.smin,p.smax,p.city,score(p),p.rating||'',p.star?'بله':'',p.stage,p.mobile,p.email,p.memo,'https://drive.google.com/file/d/'+(p.file||p.id)+'/view'])];
   try{await dl.save({filename:'motaghazian.csv',data:'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')})}catch{toast('خروجی ذخیره نشد')}
 }
 
